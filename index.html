@@ -780,16 +780,24 @@
       <!-- Вкладка 1: Вид, тема, доля (только работодатель), смена пароля, аккаунт -->
       <div id="settingsViewPane" class="space-y-4">
         <div class="border rounded-xl panel p-4 space-y-3">
-          <div class="font-semibold text-xs">Тема оформления</div>
-          <div class="grid grid-cols-2 gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-xs">Тема оформления</span>
+            <span id="themeActiveHint" class="text-[11px] muted">Авто</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="themeAuto" type="button" onclick="setThemeMode('auto')"
+              class="py-2.5 px-2.5 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-white to-indigo-500 border border-slate-400 shrink-0"></span>
+              <span>Авто</span>
+            </button>
             <button id="themeLight" type="button" onclick="setThemeMode('light')"
-              class="py-2.5 px-3 rounded-xl border text-xs flex items-center justify-center gap-2 transition cursor-pointer">
-              <span class="w-2.5 h-2.5 rounded-full bg-white border border-slate-400"></span>
+              class="py-2.5 px-2.5 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <span class="w-2.5 h-2.5 rounded-full bg-white border border-slate-400 shrink-0"></span>
               <span>Светлая</span>
             </button>
             <button id="themeDark" type="button" onclick="setThemeMode('dark')"
-              class="py-2.5 px-3 rounded-xl border text-xs flex items-center justify-center gap-2 transition cursor-pointer">
-              <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 border border-indigo-300"></span>
+              class="py-2.5 px-2.5 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 border border-indigo-300 shrink-0"></span>
               <span>Тёмная</span>
             </button>
           </div>
@@ -1064,7 +1072,25 @@ create policy "allow_all_orders" on public.orders
     let isCreatingOrder = false;
     const busyOrderIds = new Set();
 
-    let themeMode = (safeGetStorage('orders_theme') === 'dark') ? 'dark' : 'light';
+    function normalizeThemeMode(val) {
+      if (val === 'light' || val === 'dark' || val === 'auto') return val;
+      return 'auto';
+    }
+
+    function getSystemTheme() {
+      try {
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          return 'dark';
+        }
+      } catch (_e) {}
+      return 'light';
+    }
+
+    function getEffectiveTheme() {
+      return themeMode === 'auto' ? getSystemTheme() : themeMode;
+    }
+
+    let themeMode = normalizeThemeMode(safeGetStorage('orders_theme'));
     let layoutMode = safeGetStorage('orders_layout') === 'row' ? 'row' : 'tiles';
     let showDesc = safeGetStorage('orders_show_desc') !== 'false';
     let showSplit = safeGetStorage('orders_show_split') !== 'false';
@@ -1095,21 +1121,31 @@ create policy "allow_all_orders" on public.orders
     }
 
     function applyTheme() {
-      const isDark = themeMode === 'dark';
+      const effectiveTheme = getEffectiveTheme();
+      const isDark = effectiveTheme === 'dark';
       document.documentElement.classList.toggle('theme-dark', isDark);
       document.body.classList.toggle('theme-dark', isDark);
       document.documentElement.style.colorScheme = isDark ? 'dark only' : 'light only';
       document.body.style.colorScheme = isDark ? 'dark only' : 'light only';
       const metaTheme = document.getElementById('themeColorMeta');
-      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#090d16' : '#ffffff');
+      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#11131a' : '#f8f9ff');
 
+      const autoBtn = document.getElementById('themeAuto');
       const lightBtn = document.getElementById('themeLight');
       const darkBtn = document.getElementById('themeDark');
-      if (lightBtn && darkBtn) {
-        lightBtn.className = 'py-2.5 px-3 rounded-xl border text-xs flex items-center justify-center gap-2 transition cursor-pointer ' +
-          (!isDark ? 'btn-accent font-semibold' : 'page-bg muted');
-        darkBtn.className = 'py-2.5 px-3 rounded-xl border text-xs flex items-center justify-center gap-2 transition cursor-pointer ' +
-          (isDark ? 'btn-accent font-semibold' : 'page-bg muted');
+      const hintEl = document.getElementById('themeActiveHint');
+      if (autoBtn && lightBtn && darkBtn) {
+        autoBtn.className = 'py-2.5 px-2.5 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition cursor-pointer ' +
+          (themeMode === 'auto' ? 'btn-accent font-semibold' : 'page-bg muted');
+        lightBtn.className = 'py-2.5 px-2.5 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition cursor-pointer ' +
+          (themeMode === 'light' ? 'btn-accent font-semibold' : 'page-bg muted');
+        darkBtn.className = 'py-2.5 px-2.5 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition cursor-pointer ' +
+          (themeMode === 'dark' ? 'btn-accent font-semibold' : 'page-bg muted');
+      }
+      if (hintEl) {
+        hintEl.textContent = themeMode === 'auto'
+          ? `Авто (${isDark ? 'тёмная' : 'светлая'})`
+          : (themeMode === 'dark' ? 'Тёмная' : 'Светлая');
       }
 
       const tilesBtn = document.getElementById('layoutTiles');
@@ -1126,7 +1162,7 @@ create policy "allow_all_orders" on public.orders
     }
 
     function setThemeMode(mode) {
-      themeMode = mode === 'dark' ? 'dark' : 'light';
+      themeMode = normalizeThemeMode(mode);
       safeSetStorage('orders_theme', themeMode);
       applyTheme();
       renderOrders();
@@ -1135,6 +1171,27 @@ create policy "allow_all_orders" on public.orders
         if (found) renderOrderDetail(found);
       }
     }
+
+    try {
+      if (window.matchMedia) {
+        const systemThemeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+        const handleSystemThemeChange = () => {
+          if (themeMode === 'auto') {
+            applyTheme();
+            renderOrders();
+            if (selectedOrderId) {
+              const found = orders.find(x => String(x.id) === String(selectedOrderId));
+              if (found) renderOrderDetail(found);
+            }
+          }
+        };
+        if (typeof systemThemeMedia.addEventListener === 'function') {
+          systemThemeMedia.addEventListener('change', handleSystemThemeChange);
+        } else if (typeof systemThemeMedia.addListener === 'function') {
+          systemThemeMedia.addListener(handleSystemThemeChange);
+        }
+      }
+    } catch (_e) {}
 
     function renderSwitch(knobId, active) {
       const knob = document.getElementById(knobId);
