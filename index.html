@@ -689,8 +689,9 @@
 
         <div id="authError" class="text-xs btn-del border rounded-lg px-3 py-2 hidden"></div>
         <button id="authSubmitBtn" type="submit"
-          class="w-full py-2.5 font-medium rounded-xl text-sm border btn-accent transition cursor-pointer">
-          Войти
+          class="w-full py-2.5 font-medium rounded-xl text-sm border btn-accent transition cursor-pointer inline-flex items-center justify-center gap-2">
+          <span id="authSubmitSpinner" class="hidden spinner"></span>
+          <span id="authSubmitBtnText">Войти</span>
         </button>
 
         <div class="relative py-1 flex items-center justify-center">
@@ -1722,13 +1723,66 @@ create policy "allow_all_orders" on public.orders
       document.getElementById('nameField').classList.toggle('hidden', !isReg);
       document.getElementById('employerCheckboxWrap').classList.toggle('hidden', !isReg);
       document.getElementById('authName').required = isReg;
-      document.getElementById('authSubmitBtn').textContent = isReg ? 'Зарегистрироваться' : 'Войти';
+      document.getElementById('authSubmitBtnText').textContent = isReg ? 'Зарегистрироваться' : 'Войти';
       document.getElementById('tabLogin').className = 'py-2 text-xs rounded-lg transition cursor-pointer ' + (!isReg ? 'font-semibold page-bg border' : 'font-medium muted');
       document.getElementById('tabRegister').className = 'py-2 text-xs rounded-lg transition cursor-pointer ' + (isReg ? 'font-semibold page-bg border' : 'font-medium muted');
     }
 
+    function localizeAuthError(msg) {
+      if (!msg) return 'Произошла ошибка. Попробуйте ещё раз.';
+      const m = String(msg).toLowerCase();
+      if (m.includes('invalid login credentials') || m.includes('invalid credentials')) {
+        return 'Неверная почта или пароль.';
+      }
+      if (m.includes('email not confirmed')) {
+        return 'Почта не подтверждена. Проверьте входящие (и папку «Спам»).';
+      }
+      if (m.includes('user already registered') || m.includes('already been registered') || m.includes('already exists')) {
+        return 'Пользователь с такой почтой уже зарегистрирован.';
+      }
+      if (m.includes('password should be at least') || m.includes('weak password')) {
+        return 'Пароль слишком короткий — минимум 6 символов.';
+      }
+      if (m.includes('unable to validate email') || m.includes('invalid email')) {
+        return 'Укажите корректный адрес электронной почты.';
+      }
+      if (m.includes('rate limit') || m.includes('too many requests') || m.includes('for security purposes')) {
+        return 'Слишком много попыток. Подождите немного и попробуйте снова.';
+      }
+      if (m.includes('failed to fetch') || m.includes('network')) {
+        return 'Нет связи с сервером. Проверьте интернет-соединение.';
+      }
+      if (m.includes('signup is disabled') || m.includes('signups not allowed')) {
+        return 'Регистрация временно отключена.';
+      }
+      if (m.includes('new password should be different')) {
+        return 'Новый пароль должен отличаться от старого.';
+      }
+      return 'Ошибка: ' + msg;
+    }
+
+    let isAuthSubmitting = false;
+    function setAuthSubmitting(loading) {
+      isAuthSubmitting = loading;
+      const btn = document.getElementById('authSubmitBtn');
+      const spinner = document.getElementById('authSubmitSpinner');
+      const txt = document.getElementById('authSubmitBtnText');
+      const googleBtn = document.getElementById('googleAuthBtn');
+      if (btn) btn.disabled = loading;
+      if (googleBtn) googleBtn.disabled = loading;
+      if (spinner) spinner.classList.toggle('hidden', !loading);
+      if (txt) {
+        if (loading) {
+          txt.textContent = authMode === 'register' ? 'Регистрация...' : 'Вход...';
+        } else {
+          txt.textContent = authMode === 'register' ? 'Зарегистрироваться' : 'Войти';
+        }
+      }
+    }
+
     async function handleAuth(e) {
       e.preventDefault();
+      if (isAuthSubmitting) return;
       const errEl = document.getElementById('authError');
       errEl.classList.add('hidden');
       const email = document.getElementById('authEmail').value.trim().toLowerCase();
@@ -1736,22 +1790,30 @@ create policy "allow_all_orders" on public.orders
       const displayName = document.getElementById('authName').value.trim();
       const role = document.getElementById('authIsEmployer').checked ? 'employer' : 'employee';
 
-      let res;
-      if (authMode === 'register') {
-        res = await sb.auth.signUp({
-          email,
-          password,
-          options: { data: { display_name: displayName || email.split('@')[0], role } }
-        });
-      } else {
-        res = await sb.auth.signInWithPassword({ email, password });
-      }
+      setAuthSubmitting(true);
+      try {
+        let res;
+        if (authMode === 'register') {
+          res = await sb.auth.signUp({
+            email,
+            password,
+            options: { data: { display_name: displayName || email.split('@')[0], role } }
+          });
+        } else {
+          res = await sb.auth.signInWithPassword({ email, password });
+        }
 
-      if (res.error) {
-        errEl.textContent = res.error.message;
+        if (res.error) {
+          errEl.textContent = localizeAuthError(res.error.message);
+          errEl.classList.remove('hidden');
+        } else {
+          safeSetStorage('orders_last_active', String(Date.now()));
+        }
+      } catch (err) {
+        errEl.textContent = localizeAuthError(err?.message || err);
         errEl.classList.remove('hidden');
-      } else {
-        safeSetStorage('orders_last_active', String(Date.now()));
+      } finally {
+        setAuthSubmitting(false);
       }
     }
 
@@ -1783,7 +1845,7 @@ create policy "allow_all_orders" on public.orders
         });
         if (error) {
           if (errEl) {
-            errEl.textContent = error.message;
+            errEl.textContent = localizeAuthError(error.message);
             errEl.classList.remove('hidden');
           }
         }
@@ -1815,7 +1877,7 @@ create policy "allow_all_orders" on public.orders
       const { error } = await sb.auth.updateUser({ password: newPassword });
       if (error) {
         msg.className = 'text-[11px] text-red-500';
-        msg.textContent = 'Ошибка: ' + error.message;
+        msg.textContent = localizeAuthError(error.message);
       } else {
         msg.className = 'text-[11px] text-emerald-500';
         msg.textContent = 'Пароль успешно изменён';
