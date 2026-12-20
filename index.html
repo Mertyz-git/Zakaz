@@ -1383,7 +1383,7 @@
       lastPageTapTime = now;
     }, { passive: false });
 
-    // === Блокировка обновления / перезагрузки страницы и pull-to-refresh на телефонах ===
+    // === Блокировка pull-to-refresh на телефонах ===
     let reloadBypassOnce = false;
 
     function allowNextReload() {
@@ -1423,21 +1423,6 @@
       document.documentElement.classList.toggle('no-pull-refresh', locked);
       document.body.classList.toggle('no-pull-refresh', locked);
     }
-
-    window.addEventListener('beforeunload', (e) => {
-      if (!hasUnsavedOrActiveState()) return;
-      e.preventDefault();
-      e.returnValue = 'Обновление страницы может прервать работу. Вы уверены, что хотите обновить страницу?';
-      return e.returnValue;
-    });
-
-    window.addEventListener('keydown', (e) => {
-      if (!hasUnsavedOrActiveState()) return;
-      const isReloadKey = e.key === 'F5' || ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'r');
-      if (isReloadKey) {
-        e.preventDefault();
-      }
-    }, true);
 
     let ptrStartX = 0;
     let ptrStartY = 0;
@@ -3667,7 +3652,15 @@
       if (!order || !currentUser || !currentProfile) return false;
       if (order.status === 'completed' || order.status === 'cancelled' || order.status === 'paused') return false;
       if (isEmployer()) return true;
+      if (order.status === 'open') return false;
       return order.status === 'taken' && String(order.taken_by_id) === String(currentUser.id);
+    }
+
+    function canResumeOrder(order) {
+      if (!order || !currentUser || !currentProfile || order.status !== 'paused') return false;
+      if (isEmployer()) return true;
+      if (!order.taken_by_id) return false;
+      return String(order.taken_by_id) === String(currentUser.id);
     }
 
     // === Модальное окно причины паузы ===
@@ -3784,7 +3777,7 @@
       const key = String(id);
       if (busyOrderIds.has(key)) return;
       const order = orders.find(o => String(o.id) === key);
-      if (!order || order.status !== 'paused') return;
+      if (!order || !canResumeOrder(order)) return;
 
       setOrderBusy(key, true);
       try {
@@ -4137,6 +4130,7 @@
       const isTakenByMe = o.taken_by_id === currentUser?.id;
       const employerRole = isEmployer();
       const allowPause = canPauseOrder(o);
+      const allowResume = canResumeOrder(o);
       const photos = getOrderPhotos(o);
       const clientName = extractClientName(o);
       const pauseReason = extractPauseReason(o);
@@ -4190,9 +4184,11 @@
         statusClass = 'badge-paused';
         actionHtml = `
           <div class="flex flex-col sm:flex-row gap-2.5">
-            <button type="button" ${disAttr} onclick="resumePausedOrder('${o.id}')" class="flex-1 py-3 rounded-xl border btn-accent text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">
-              ${spinHtml}<span>${isBusy ? 'Обновление...' : 'Возобновить'}</span>
-            </button>
+            ${allowResume
+              ? `<button type="button" ${disAttr} onclick="resumePausedOrder('${o.id}')" class="flex-1 py-3 rounded-xl border btn-accent text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">
+                   ${spinHtml}<span>${isBusy ? 'Обновление...' : 'Возобновить'}</span>
+                 </button>`
+              : `<div class="flex-1 text-center text-xs muted panel py-3 px-4 rounded-xl border">Возобновить заказ может только работодатель</div>`}
             ${employerRole ? `<button type="button" ${disAttr} onclick="setCancelledStatus('${o.id}')" class="px-5 py-3 rounded-xl border btn-del text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">Отменить заказ</button>` : ''}
           </div>`;
       } else if (o.status === 'cancelled') {
@@ -4358,6 +4354,8 @@
         const eShare = Math.round(amt * executorPercent / 100);
         const fShare = amt - eShare;
         const isTakenByMe = o.taken_by_id === currentUser?.id;
+        const allowPause = canPauseOrder(o);
+        const allowResume = canResumeOrder(o);
         const photos = getOrderPhotos(o);
         const clientName = extractClientName(o);
         const pauseReason = extractPauseReason(o);
@@ -4381,6 +4379,7 @@
             <button type="button" ${disAttr} onclick="event.stopPropagation(); takeOrder('${o.id}')" class="${padCls} rounded-xl border btn-accent text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1.5">
               ${spinHtml}<span>${isBusy ? 'Ждите...' : 'Взять'}</span>
             </button>
+            ${allowPause ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); pauseOrder('${o.id}')" class="${secBtnCls} rounded-xl border panel text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1">На паузу</button>` : ''}
             ${isAssignedToMe ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); declineAssignedOrder('${o.id}')" class="${secBtnCls} rounded-xl border panel text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1">Отклонить</button>` : ''}
             ${employerRole ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); setCancelledStatus('${o.id}')" class="${secBtnCls} rounded-xl border btn-del text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1">Отменить</button>` : ''}
           </div>`;
@@ -4406,9 +4405,11 @@
           badge = `<span class="text-[11px] px-2 py-0.5 rounded-full badge-paused font-semibold">Приостановлено</span>`;
           actionBtn = `
             <div class="flex ${isRow ? 'items-center gap-1.5' : 'flex-col gap-1.5'}">
-              <button type="button" ${disAttr} onclick="event.stopPropagation(); resumePausedOrder('${o.id}')" class="${padCls} rounded-xl border btn-accent text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1.5">
-                ${spinHtml}<span>${isBusy ? 'Ждите...' : 'Возобновить'}</span>
-              </button>
+              ${allowResume
+                ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); resumePausedOrder('${o.id}')" class="${padCls} rounded-xl border btn-accent text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1.5">
+                     ${spinHtml}<span>${isBusy ? 'Ждите...' : 'Возобновить'}</span>
+                   </button>`
+                : `<div class="text-center text-xs muted panel ${isRow ? 'px-2.5 py-1' : 'py-1.5'} rounded-xl border">Только работодатель</div>`}
               ${employerRole ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); setCancelledStatus('${o.id}')" class="${secBtnCls} rounded-xl border btn-del text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1">Отменить</button>` : ''}
             </div>`;
         } else if (o.status === 'cancelled') {
