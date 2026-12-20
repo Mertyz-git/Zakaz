@@ -595,7 +595,9 @@
     #devSettingsModal,
     #photoReportModal,
     #photoLightboxModal,
-    #pauseReasonModal {
+    #pauseReasonModal,
+    #clientsFullScreen,
+    #financeFullScreen {
       opacity: 0;
       transition: opacity 220ms var(--m3-ease-standard);
     }
@@ -606,7 +608,9 @@
     #devSettingsModal.m3-modal-open,
     #photoReportModal.m3-modal-open,
     #photoLightboxModal.m3-modal-open,
-    #pauseReasonModal.m3-modal-open {
+    #pauseReasonModal.m3-modal-open,
+    #clientsFullScreen.m3-modal-open,
+    #financeFullScreen.m3-modal-open {
       opacity: 1;
     }
 
@@ -685,19 +689,27 @@
     <div id="topLoadingBar" class="hidden h-0.5 w-full overflow-hidden" style="background: rgba(99, 102, 241, 0.15);">
       <div class="h-full w-1/3 bg-indigo-500 animate-pulse"></div>
     </div>
-    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2 sm:gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
-        <h1 id="appHeaderTitle" class="font-bold text-xl tracking-tight select-none cursor-default">Мой заказ</h1>
-        <span id="roleBadge" class="hidden text-[11px] px-2.5 py-0.5 rounded-full font-semibold panel border"></span>
+        <h1 id="appHeaderTitle" class="font-bold text-lg sm:text-xl tracking-tight select-none cursor-default truncate">Мой заказ</h1>
+        <span id="roleBadge" class="hidden sm:inline-flex text-[11px] px-2.5 py-0.5 rounded-full font-semibold panel border shrink-0"></span>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button id="createOrderHeaderBtn" type="button" onclick="openCreateModal()"
-          class="hidden px-4 py-2 text-sm font-medium rounded-xl border btn-accent transition cursor-pointer">
+          class="hidden px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-xl border btn-accent transition cursor-pointer whitespace-nowrap">
           + Заказ
         </button>
+        <button id="clientsNavBtn" type="button" onclick="openClientsFullScreen()" title="Заказчики"
+          class="hidden px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border surface transition cursor-pointer whitespace-nowrap">
+          Заказчики
+        </button>
+        <button id="financeNavBtn" type="button" onclick="openFinanceFullScreen()" title="Финансы"
+          class="hidden px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border surface transition cursor-pointer whitespace-nowrap">
+          Финансы
+        </button>
         <button type="button" onclick="openSettingsModal()" title="Настройки"
-          class="p-2.5 rounded-xl border surface transition cursor-pointer">
+          class="p-2.5 rounded-xl border surface transition cursor-pointer shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -809,6 +821,96 @@
       <div id="ordersList" class="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
     </section>
   </main>
+
+  <!-- Полноэкранное окно: Заказчики -->
+  <div id="clientsFullScreen" class="fixed inset-0 z-50 hidden flex-col page-bg" style="overscroll-behavior: contain;">
+    <div class="shrink-0 border-b page-bg">
+      <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center gap-3">
+        <button type="button" onclick="closeClientsFullScreen()" aria-label="Назад"
+          class="px-3.5 py-2 rounded-xl border panel text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0">
+          <span>&larr; Назад</span>
+        </button>
+        <h2 class="font-bold text-lg tracking-tight truncate">Заказчики</h2>
+      </div>
+    </div>
+
+    <div class="flex-1 min-h-0 overflow-y-auto px-4 py-6" style="overscroll-behavior: contain;">
+      <div class="max-w-4xl mx-auto space-y-4">
+        <div id="addClientFormBlock" class="border rounded-xl panel p-4 space-y-3">
+          <div class="font-semibold text-xs">Добавить заказчика в список</div>
+          <form onsubmit="handleAddClient(event)" class="grid sm:grid-cols-3 gap-2">
+            <input id="clientNameInput" type="text" required placeholder="Имя или компания"
+              class="px-3 py-2 rounded-xl border input-field text-xs outline-none" />
+            <input id="clientPhoneInput" type="tel" placeholder="Телефон (необязательно)"
+              class="px-3 py-2 rounded-xl border input-field text-xs outline-none" />
+            <button type="submit" class="px-3.5 py-2 rounded-xl border btn-accent text-xs font-semibold cursor-pointer whitespace-nowrap">
+              + Добавить
+            </button>
+          </form>
+          <div id="clientMsg" class="text-xs hidden rounded-lg px-3 py-2 border"></div>
+        </div>
+
+        <div class="border rounded-xl panel p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold">Рейтинг заказчиков (кто чаще заказывает)</span>
+            <span id="regularClientBadgeHint" class="text-[11px] muted"></span>
+          </div>
+          <div id="clientsRatingList" class="text-xs space-y-2 max-h-[60dvh] overflow-y-auto muted"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Полноэкранное окно: Финансы -->
+  <div id="financeFullScreen" class="fixed inset-0 z-50 hidden flex-col page-bg" style="overscroll-behavior: contain;">
+    <div class="shrink-0 border-b page-bg">
+      <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center gap-3">
+        <button type="button" onclick="closeFinanceFullScreen()" aria-label="Назад"
+          class="px-3.5 py-2 rounded-xl border panel text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0">
+          <span>&larr; Назад</span>
+        </button>
+        <h2 class="font-bold text-lg tracking-tight truncate">Финансы</h2>
+      </div>
+    </div>
+
+    <div class="flex-1 min-h-0 overflow-y-auto px-4 py-6" style="overscroll-behavior: contain;">
+      <div class="max-w-4xl mx-auto space-y-3">
+        <div id="employerStatsBlock" class="space-y-3 hidden">
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="panel border rounded-xl p-3">
+              <div class="text-[11px] muted">Всего</div>
+              <div id="statTotal" class="font-bold text-sm mt-0.5">0 ₽</div>
+            </div>
+            <div class="border rounded-xl p-3 stat-founder">
+              <div class="text-[11px] opacity-90">Работодателю</div>
+              <div id="statFounder" class="font-bold text-sm mt-0.5">0 ₽</div>
+            </div>
+            <div class="border rounded-xl p-3 stat-exec">
+              <div class="text-[11px] opacity-90">Исполнителям</div>
+              <div id="statExecutors" class="font-bold text-sm mt-0.5">0 ₽</div>
+            </div>
+          </div>
+          <div class="border rounded-xl panel p-3.5">
+            <div class="text-xs font-semibold mb-2">По исполнителям</div>
+            <div id="executorBreakdown" class="text-xs muted space-y-1.5 max-h-60 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <div id="employeeStatsBlock" class="space-y-3 hidden">
+          <div class="grid grid-cols-2 gap-2.5 text-center">
+            <div class="border rounded-xl p-4 stat-exec">
+              <div class="text-[11px] opacity-90">За этот месяц</div>
+              <div id="statMyMonth" class="font-bold text-lg mt-1">0 ₽</div>
+            </div>
+            <div class="panel border rounded-xl p-4">
+              <div class="text-[11px] muted">Всего заработано</div>
+              <div id="statMyTotal" class="font-bold text-lg mt-1">0 ₽</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Попап заказа -->
   <div id="orderDetailModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4" style="overscroll-behavior: contain;" onclick="if(event.target===this) closeModal('orderDetailModal')">
@@ -1025,9 +1127,7 @@
       <div class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4" style="overscroll-behavior: contain;">
         <div id="settingsTabBar" class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 p-1.5 rounded-xl border panel text-xs">
           <button id="sTabView" type="button" onclick="switchSettingsTab('view')" class="flex-1 py-1.5 px-2.5 font-semibold rounded-lg page-bg border cursor-pointer text-center">Вид</button>
-          <button id="sTabClients" type="button" onclick="switchSettingsTab('clients')" class="flex-1 py-1.5 px-2.5 font-medium rounded-lg muted cursor-pointer text-center">Заказчики</button>
           <button id="sTabTeam" type="button" onclick="switchSettingsTab('team')" class="flex-1 py-1.5 px-2.5 font-medium rounded-lg muted cursor-pointer text-center hidden">Исполнители</button>
-          <button id="sTabStats" type="button" onclick="switchSettingsTab('stats')" class="flex-1 py-1.5 px-2.5 font-medium rounded-lg muted cursor-pointer text-center">Финансы</button>
         </div>
 
         <!-- Вкладка 1: Вид -->
@@ -1124,31 +1224,6 @@
           </div>
         </div>
 
-        <!-- Вкладка: Заказчики и рейтинг -->
-        <div id="settingsClientsPane" class="hidden space-y-4">
-          <div id="addClientFormBlock" class="border rounded-xl panel p-4 space-y-3">
-            <div class="font-semibold text-xs">Добавить заказчика в список</div>
-            <form onsubmit="handleAddClient(event)" class="grid sm:grid-cols-3 gap-2">
-              <input id="clientNameInput" type="text" required placeholder="Имя или компания"
-                class="px-3 py-2 rounded-xl border input-field text-xs outline-none" />
-              <input id="clientPhoneInput" type="tel" placeholder="Телефон (необязательно)"
-                class="px-3 py-2 rounded-xl border input-field text-xs outline-none" />
-              <button type="submit" class="px-3.5 py-2 rounded-xl border btn-accent text-xs font-semibold cursor-pointer whitespace-nowrap">
-                + Добавить
-              </button>
-            </form>
-            <div id="clientMsg" class="text-xs hidden rounded-lg px-3 py-2 border"></div>
-          </div>
-
-          <div class="border rounded-xl panel p-4 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold">Рейтинг заказчиков (кто чаще заказывает)</span>
-              <span id="regularClientBadgeHint" class="text-[11px] muted"></span>
-            </div>
-            <div id="clientsRatingList" class="text-xs space-y-2 max-h-64 overflow-y-auto muted"></div>
-          </div>
-        </div>
-
         <!-- Вкладка: Исполнители (только работодатель) -->
         <div id="settingsTeamPane" class="hidden space-y-4">
           <div class="border rounded-xl panel p-4 space-y-3">
@@ -1173,43 +1248,6 @@
           <div class="border rounded-xl panel p-4 space-y-2">
             <div class="text-xs font-semibold">Ваши исполнители</div>
             <div id="teamList" class="text-xs space-y-2 max-h-52 overflow-y-auto muted"></div>
-          </div>
-        </div>
-
-        <!-- Вкладка: Финансы -->
-        <div id="settingsStatsPane" class="hidden space-y-3">
-          <div id="employerStatsBlock" class="space-y-3 hidden">
-            <div class="grid grid-cols-3 gap-2.5 text-center">
-              <div class="panel border rounded-xl p-3">
-                <div class="text-[11px] muted">Всего</div>
-                <div id="statTotal" class="font-bold text-sm mt-0.5">0 ₽</div>
-              </div>
-              <div class="border rounded-xl p-3 stat-founder">
-                <div class="text-[11px] opacity-90">Работодателю</div>
-                <div id="statFounder" class="font-bold text-sm mt-0.5">0 ₽</div>
-              </div>
-              <div class="border rounded-xl p-3 stat-exec">
-                <div class="text-[11px] opacity-90">Исполнителям</div>
-                <div id="statExecutors" class="font-bold text-sm mt-0.5">0 ₽</div>
-              </div>
-            </div>
-            <div class="border rounded-xl panel p-3.5">
-              <div class="text-xs font-semibold mb-2">По исполнителям</div>
-              <div id="executorBreakdown" class="text-xs muted space-y-1.5 max-h-40 overflow-y-auto"></div>
-            </div>
-          </div>
-
-          <div id="employeeStatsBlock" class="space-y-3 hidden">
-            <div class="grid grid-cols-2 gap-2.5 text-center">
-              <div class="border rounded-xl p-4 stat-exec">
-                <div class="text-[11px] opacity-90">За этот месяц</div>
-                <div id="statMyMonth" class="font-bold text-lg mt-1">0 ₽</div>
-              </div>
-              <div class="panel border rounded-xl p-4">
-                <div class="text-[11px] muted">Всего заработано</div>
-                <div id="statMyTotal" class="font-bold text-lg mt-1">0 ₽</div>
-              </div>
-            </div>
           </div>
         </div>
       </div>
@@ -1260,7 +1298,7 @@
     let isCreatingOrder = false;
     const busyOrderIds = new Set();
 
-    // === Обработка кнопки / жеста «Назад» (popstate) для модальных окон ===
+    // === Обработка кнопки / жеста «Назад» (popstate) для модальных окон и полноэкранных разделов ===
     const MODAL_IDS_TOP_FIRST = [
       'photoLightboxModal',
       'photoReportModal',
@@ -1268,7 +1306,9 @@
       'orderDetailModal',
       'createModal',
       'settingsModal',
-      'devSettingsModal'
+      'devSettingsModal',
+      'clientsFullScreen',
+      'financeFullScreen'
     ];
     const modalHistoryStack = [];
     let ignoreNextPopstate = false;
@@ -1318,6 +1358,10 @@
         closePhotoReportModal({ fromPopstate: true });
       } else if (id === 'pauseReasonModal') {
         closePauseReasonModal({ fromPopstate: true });
+      } else if (id === 'clientsFullScreen') {
+        closeClientsFullScreen({ fromPopstate: true });
+      } else if (id === 'financeFullScreen') {
+        closeFinanceFullScreen({ fromPopstate: true });
       } else {
         closeModal(id, { fromPopstate: true });
       }
@@ -1342,6 +1386,66 @@
         modalHistoryStack.pop();
       }
     });
+
+    function openClientsFullScreen() {
+      clearModalTimer('clientsFullScreen');
+      renderClientsRating();
+      const screen = document.getElementById('clientsFullScreen');
+      if (!screen) return;
+      const wasHidden = screen.classList.contains('hidden');
+      screen.classList.remove('hidden');
+      screen.classList.add('flex');
+      if (wasHidden) pushModalHistory('clientsFullScreen');
+      syncPullToRefreshLock();
+      requestAnimationFrame(() => screen.classList.add('m3-modal-open'));
+    }
+
+    function closeClientsFullScreen(opts = {}) {
+      const screen = document.getElementById('clientsFullScreen');
+      if (!screen) return;
+      const wasOpen = !screen.classList.contains('hidden');
+      clearModalTimer('clientsFullScreen');
+      screen.classList.remove('m3-modal-open');
+      modalCloseTimers['clientsFullScreen'] = setTimeout(() => {
+        screen.classList.add('hidden');
+        screen.classList.remove('flex');
+        delete modalCloseTimers['clientsFullScreen'];
+        syncPullToRefreshLock();
+      }, 200);
+      if (wasOpen && !opts.fromPopstate) {
+        syncHistoryAfterManualClose('clientsFullScreen');
+      }
+    }
+
+    function openFinanceFullScreen() {
+      clearModalTimer('financeFullScreen');
+      renderOrders(false);
+      const screen = document.getElementById('financeFullScreen');
+      if (!screen) return;
+      const wasHidden = screen.classList.contains('hidden');
+      screen.classList.remove('hidden');
+      screen.classList.add('flex');
+      if (wasHidden) pushModalHistory('financeFullScreen');
+      syncPullToRefreshLock();
+      requestAnimationFrame(() => screen.classList.add('m3-modal-open'));
+    }
+
+    function closeFinanceFullScreen(opts = {}) {
+      const screen = document.getElementById('financeFullScreen');
+      if (!screen) return;
+      const wasOpen = !screen.classList.contains('hidden');
+      clearModalTimer('financeFullScreen');
+      screen.classList.remove('m3-modal-open');
+      modalCloseTimers['financeFullScreen'] = setTimeout(() => {
+        screen.classList.add('hidden');
+        screen.classList.remove('flex');
+        delete modalCloseTimers['financeFullScreen'];
+        syncPullToRefreshLock();
+      }, 200);
+      if (wasOpen && !opts.fromPopstate) {
+        syncHistoryAfterManualClose('financeFullScreen');
+      }
+    }
 
     // === Блокировка масштабирования страницы (кроме полноэкранного просмотра фото) ===
     function isInsideLightbox(target) {
@@ -1404,7 +1508,7 @@
       }
       if (currentUser) return true;
 
-      const modalIds = ['orderDetailModal', 'photoReportModal', 'pauseReasonModal', 'createModal', 'settingsModal', 'devSettingsModal', 'photoLightboxModal'];
+      const modalIds = ['orderDetailModal', 'photoReportModal', 'pauseReasonModal', 'createModal', 'settingsModal', 'devSettingsModal', 'photoLightboxModal', 'clientsFullScreen', 'financeFullScreen'];
       const hasOpenModal = modalIds.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -2825,6 +2929,8 @@
       const appSection = document.getElementById('appSection');
       const unassignedBanner = document.getElementById('unassignedBanner');
       const createBtn = document.getElementById('createOrderHeaderBtn');
+      const clientsNavBtn = document.getElementById('clientsNavBtn');
+      const financeNavBtn = document.getElementById('financeNavBtn');
       const roleBadge = document.getElementById('roleBadge');
       const infoEl = document.getElementById('settingsUserInfo');
       const logoutBtn = document.getElementById('settingsLogoutBtn');
@@ -2844,13 +2950,16 @@
 
         const employerRole = isEmployer();
         const hasEmployer = Boolean(getWorkspaceEmployerId());
+        const canOpenWorkspaceViews = employerRole || hasEmployer;
 
-        roleBadge.classList.remove('hidden');
+        roleBadge.classList.toggle('hidden', !canOpenWorkspaceViews);
         roleBadge.textContent = employerRole
           ? 'Работодатель'
           : (hasEmployer ? 'Исполнитель' : 'Без работодателя');
 
         createBtn.classList.toggle('hidden', !employerRole);
+        if (clientsNavBtn) clientsNavBtn.classList.toggle('hidden', !canOpenWorkspaceViews);
+        if (financeNavBtn) financeNavBtn.classList.toggle('hidden', !canOpenWorkspaceViews);
         teamTab.classList.toggle('hidden', !employerRole);
         if (addClientBlock) addClientBlock.classList.toggle('hidden', !employerRole);
         tabBar.className = 'flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 p-1.5 rounded-xl border panel text-xs';
@@ -2880,6 +2989,8 @@
         appSection.classList.add('hidden');
         unassignedBanner.classList.add('hidden');
         createBtn.classList.add('hidden');
+        if (clientsNavBtn) clientsNavBtn.classList.add('hidden');
+        if (financeNavBtn) financeNavBtn.classList.add('hidden');
         roleBadge.classList.add('hidden');
         teamTab.classList.add('hidden');
         if (addClientBlock) addClientBlock.classList.add('hidden');
@@ -4086,7 +4197,6 @@
     function openSettingsModal() {
       clearModalTimer('settingsModal');
       applyTheme();
-      renderClientsRating();
       const sm = document.getElementById('settingsModal');
       const wasHidden = sm.classList.contains('hidden');
       sm.classList.remove('hidden');
@@ -4498,8 +4608,8 @@
 
     function switchSettingsTab(tab) {
       if (tab === 'sql' || tab === 'conn') tab = 'view';
-      const panes = { view: 'settingsViewPane', clients: 'settingsClientsPane', team: 'settingsTeamPane', stats: 'settingsStatsPane' };
-      const tabs = { view: 'sTabView', clients: 'sTabClients', team: 'sTabTeam', stats: 'sTabStats' };
+      const panes = { view: 'settingsViewPane', team: 'settingsTeamPane' };
+      const tabs = { view: 'sTabView', team: 'sTabTeam' };
       for (const [k, id] of Object.entries(panes)) {
         const paneEl = document.getElementById(id);
         if (paneEl) paneEl.classList.toggle('hidden', k !== tab);
@@ -4510,9 +4620,6 @@
           el.className = 'flex-1 py-1.5 px-2.5 rounded-lg cursor-pointer text-center ' +
             (k === tab ? 'font-semibold page-bg border' : 'font-medium muted');
         }
-      }
-      if (tab === 'clients') {
-        renderClientsRating();
       }
     }
 
@@ -4553,11 +4660,13 @@
       }
 
       if (e.key === 'Escape') {
-        ['orderDetailModal', 'photoReportModal', 'pauseReasonModal', 'createModal', 'settingsModal', 'devSettingsModal'].forEach(id => {
+        ['orderDetailModal', 'photoReportModal', 'pauseReasonModal', 'createModal', 'settingsModal', 'devSettingsModal', 'clientsFullScreen', 'financeFullScreen'].forEach(id => {
           const el = document.getElementById(id);
           if (el && !el.classList.contains('hidden')) {
             if (id === 'photoReportModal') closePhotoReportModal();
             else if (id === 'pauseReasonModal') closePauseReasonModal();
+            else if (id === 'clientsFullScreen') closeClientsFullScreen();
+            else if (id === 'financeFullScreen') closeFinanceFullScreen();
             else closeModal(id);
           }
         });
