@@ -7,6 +7,10 @@
 <meta name="color-scheme" content="light">
 <title>Мой заказ</title>
 
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Marck+Script&display=swap" rel="stylesheet">
+
 <script>
 window.tailwind = window.tailwind || {};
 window.tailwind.config = { darkMode: 'class' };
@@ -50,6 +54,7 @@ window.tailwind.config = { darkMode: 'class' };
   --stat-exec-bg: #b8f1d4;
   --stat-exec-border: #68c99d;
   --stat-exec-text: #002113;
+  --lite-color: #3c4f28;
   --m3-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --m3-ease-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
   --m3-ease-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
@@ -100,6 +105,7 @@ body.theme-dark {
   --stat-exec-bg: #003824;
   --stat-exec-border: #006c47;
   --stat-exec-text: #b8f1d4;
+  --lite-color: #4f6635;
 }
 
 html, body {
@@ -595,12 +601,13 @@ body.theme-dark .m3-card-anim:hover {
 .brand-title-lite {
   display: block;
   margin-top: 2px;
-  font-size: clamp(0.85rem, 3.3vw, 1.05rem);
+  font-family: '851chikara', '851 Chikara-Dzuyoku', 'Caveat', 'Marck Script', cursive;
+  color: var(--lite-color);
+  font-size: clamp(1.05rem, 4vw, 1.3rem);
   font-weight: 700;
-  font-style: italic;
   letter-spacing: 0.02em;
-  line-height: 1.02;
-  opacity: 0.9;
+  line-height: 1.05;
+  opacity: 0.95;
   white-space: nowrap;
 }
 
@@ -616,7 +623,7 @@ body.theme-dark .m3-card-anim:hover {
   }
 
   .brand-title-lite {
-    font-size: 1.05rem;
+    font-size: 1.35rem;
     line-height: 1.2;
   }
 }
