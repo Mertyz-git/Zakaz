@@ -818,7 +818,7 @@
           aria-label="Закрыть">&times;</button>
       </div>
 
-      <div id="lightboxViewport" class="relative flex-1 min-h-0 h-[78dvh] rounded-2xl bg-black/50 border border-white/15 overflow-hidden flex items-center justify-center select-none" style="touch-action: none;">
+      <div id="lightboxViewport" class="relative flex-1 min-h-0 h-[78dvh] rounded-2xl bg-black/50 border border-white/15 overflow-hidden flex items-center justify-center p-2 select-none" style="touch-action: none;">
         <img id="lightboxImage" src="" alt="Полное фото" draggable="false"
           class="max-w-full max-h-full w-auto h-auto object-contain select-none cursor-grab active:cursor-grabbing will-change-transform" />
 
@@ -1605,6 +1605,35 @@
     let lbPinchOriginTx = 0;
     let lbPinchOriginTy = 0;
 
+    function fitLightboxImageToViewport() {
+      const vp = document.getElementById('lightboxViewport');
+      const img = document.getElementById('lightboxImage');
+      if (!vp || !img) return;
+      const vpRect = vp.getBoundingClientRect();
+      const pad = 16;
+      const availW = Math.max(40, vpRect.width - pad);
+      const availH = Math.max(40, vpRect.height - pad);
+      const natW = img.naturalWidth || 0;
+      const natH = img.naturalHeight || 0;
+
+      if (natW > 0 && natH > 0) {
+        const ratio = Math.min(availW / natW, availH / natH, 1);
+        const fitW = Math.max(1, Math.round(natW * ratio));
+        const fitH = Math.max(1, Math.round(natH * ratio));
+        img.style.width = `${fitW}px`;
+        img.style.height = `${fitH}px`;
+        img.style.maxWidth = 'none';
+        img.style.maxHeight = 'none';
+      } else {
+        img.style.width = 'auto';
+        img.style.height = 'auto';
+        img.style.maxWidth = '100%';
+        img.style.maxHeight = '100%';
+      }
+      clampLightboxPan();
+      applyLightboxTransform();
+    }
+
     function clampLightboxPan() {
       const vp = document.getElementById('lightboxViewport');
       const img = document.getElementById('lightboxImage');
@@ -1624,8 +1653,8 @@
       const baseH = img.offsetHeight || vpRect.height;
       const scaledW = baseW * lbScale;
       const scaledH = baseH * lbScale;
-      const maxX = Math.max(0, (scaledW - vpRect.width) / 2 + 40);
-      const maxY = Math.max(0, (scaledH - vpRect.height) / 2 + 40);
+      const maxX = Math.max(0, (scaledW - vpRect.width) / 2 + 24);
+      const maxY = Math.max(0, (scaledH - vpRect.height) / 2 + 24);
       lbTranslateX = Math.max(-maxX, Math.min(maxX, lbTranslateX));
       lbTranslateY = Math.max(-maxY, Math.min(maxY, lbTranslateY));
     }
@@ -1661,6 +1690,19 @@
 
     (function initLightboxGestures() {
       const vp = document.getElementById('lightboxViewport');
+      const img = document.getElementById('lightboxImage');
+      if (img) {
+        img.addEventListener('load', () => {
+          resetLightboxTransform();
+          fitLightboxImageToViewport();
+        });
+      }
+      window.addEventListener('resize', () => {
+        const modal = document.getElementById('photoLightboxModal');
+        if (modal && !modal.classList.contains('hidden')) {
+          fitLightboxImageToViewport();
+        }
+      });
       if (!vp) return;
 
       vp.addEventListener('touchstart', (e) => {
@@ -1775,11 +1817,12 @@
 
       const total = lightboxPhotos.length;
       lightboxIndex = ((lightboxIndex % total) + total) % total;
+      resetLightboxTransform();
       img.src = lightboxPhotos[lightboxIndex];
       if (counter) counter.textContent = `${lightboxIndex + 1} / ${total}`;
       if (prevBtn) prevBtn.classList.toggle('hidden', total <= 1);
       if (nextBtn) nextBtn.classList.toggle('hidden', total <= 1);
-      resetLightboxTransform();
+      requestAnimationFrame(() => fitLightboxImageToViewport());
     }
 
     function openPhotoLightbox(photosOrKey, startIndex = 0) {
@@ -1796,7 +1839,10 @@
       if (!modal) return;
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      requestAnimationFrame(() => modal.classList.add('m3-modal-open'));
+      requestAnimationFrame(() => {
+        modal.classList.add('m3-modal-open');
+        setTimeout(() => fitLightboxImageToViewport(), 40);
+      });
     }
 
     function closePhotoLightbox() {
@@ -1861,10 +1907,10 @@
       if (!Array.isArray(photos) || !photos.length) return '';
       orderPhotosByKey[carouselId] = photos;
       const activeIdx = carouselIndexById[carouselId] || 0;
-      const heightCls = compact ? 'h-44' : 'h-64 sm:h-80';
+      const frameCls = compact ? 'min-h-36 max-h-48' : 'min-h-48 max-h-80';
 
       const slidesHtml = photos.map((src, idx) => `
-        <div class="carousel-slide ${heightCls} relative flex items-center justify-center bg-black/10 p-1.5">
+        <div class="carousel-slide ${frameCls} relative flex items-center justify-center bg-black/10 p-2">
           <img src="${escapeHtml(src)}" alt="Фотоотчёт ${idx + 1}"
             onclick="event.stopPropagation(); openPhotoLightbox('${carouselId}', ${idx})"
             title="Нажмите, чтобы открыть фото полностью"
