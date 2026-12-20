@@ -400,7 +400,6 @@ button:disabled, .btn-disabled {
   pointer-events: none;
 }
 
-/* стили для кастомного ползунка */
 input[type="range"].m3-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -733,6 +732,11 @@ body.theme-dark .m3-card-anim:hover {
   </section>
 
   <section id="appSection" class="space-y-5 hidden">
+    <div id="liteInfoBanner" class="hidden panel border rounded-2xl px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+      <span>Лайт-версия: лимит до <strong>10</strong> заказов и плановый выход из сессии каждые <strong>15 дней</strong>.</span>
+      <span id="liteOrdersCounter" class="font-semibold"></span>
+    </div>
+
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="inline-flex gap-1 p-1 rounded-full border panel">
         <button id="tabActive" type="button" onclick="switchOrdersTab('active')"
@@ -777,6 +781,10 @@ body.theme-dark .m3-card-anim:hover {
           </button>
         </form>
         <div id="clientMsg" class="text-xs hidden rounded-xl px-3 py-2 border"></div>
+      </div>
+
+      <div id="liteClientsNotice" class="hidden border rounded-2xl panel p-3.5 text-xs muted">
+        В лайт-версии ручное добавление в справочник отключено — заказчики собираются автоматически из заказов.
       </div>
 
       <div class="border rounded-2xl panel p-4 space-y-2.5">
@@ -1057,6 +1065,19 @@ body.theme-dark .m3-card-anim:hover {
       <div id="settingsViewPane" class="space-y-4">
         <div class="border rounded-2xl panel p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-xs">Версия приложения</span>
+            <span id="appModeHint" class="text-[11px] muted">Полная</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="modeFullBtn" type="button" onclick="setAppMode('full')"
+              class="py-2.5 px-3 rounded-full border text-xs transition cursor-pointer">Полная</button>
+            <button id="modeLiteBtn" type="button" onclick="setAppMode('lite')"
+              class="py-2.5 px-3 rounded-full border text-xs transition cursor-pointer">Лайт (до 10 · 15 дн.)</button>
+          </div>
+        </div>
+
+        <div class="border rounded-2xl panel p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
             <span class="font-semibold text-xs">Тема оформления</span>
             <span id="themeActiveHint" class="text-[11px] muted">Авто</span>
           </div>
@@ -1186,6 +1207,169 @@ function safeRemoveStorage(key) {
   try { window.localStorage.removeItem(key); } catch (_e) { delete memoryStorage[key]; }
 }
 
+const DEFAULT_APP_MODE = 'full';
+const CAESAR_SHIFT = 3;
+const LITE_CODE_ENC = 'olwh'; // 'lite' со сдвигом +3
+const FULL_CODE_ENC = 'ixoo'; // 'full' со сдвигом +3
+
+const LITE_MAX_ORDERS = 10;
+const LITE_SESSION_CYCLE_DAYS = 15;
+const LITE_SESSION_CYCLE_MS = LITE_SESSION_CYCLE_DAYS * 24 * 60 * 60 * 1000;
+const LITE_MAX_PHOTOS = 2;
+const APP_MODE_KEY = 'orders_app_mode_v1';
+const LITE_CYCLE_START_KEY = 'orders_lite_cycle_start_v1';
+
+function caesarShift(str, shift) {
+  return String(str || '').replace(/[a-z]/gi, (ch) => {
+    const isUpper = ch >= 'A' && ch <= 'Z';
+    const base = isUpper ? 65 : 97;
+    const code = ch.charCodeAt(0) - base;
+    const next = (((code + shift) % 26) + 26) % 26;
+    return String.fromCharCode(base + next);
+  });
+}
+
+function parseModeFromSlug(rawSlug) {
+  const clean = String(rawSlug || '')
+    .replace(/^#+/, '')
+    .replace(/^\/+|\/+$/g, '')
+    .split(/[?#]/)[0]
+    .toLowerCase();
+
+  if (!clean) return null;
+  if (clean === LITE_CODE_ENC || clean === 'lite') return 'lite';
+  if (clean === FULL_CODE_ENC || clean === 'full') return 'full';
+
+  const decoded = caesarShift(clean, -CAESAR_SHIFT).toLowerCase();
+  if (decoded === 'lite' || decoded === 'full') return decoded;
+  return null;
+}
+
+function resolveInitialAppMode() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const qMode = (params.get('mode') || '').toLowerCase();
+    if (qMode === 'lite' || qMode === 'full') {
+      safeSetStorage(APP_MODE_KEY, qMode);
+      return qMode;
+    }
+
+    const fromHash = parseModeFromSlug(window.location.hash);
+    if (fromHash) {
+      safeSetStorage(APP_MODE_KEY, fromHash);
+      return fromHash;
+    }
+
+    const parts = (window.location.pathname || '/').split('/').filter(Boolean);
+    const lastSeg = parts[parts.length - 1] || '';
+    const fromPath = parseModeFromSlug(lastSeg);
+    if (fromPath) {
+      safeSetStorage(APP_MODE_KEY, fromPath);
+      return fromPath;
+    }
+  } catch (_e) {}
+
+  const saved = (safeGetStorage(APP_MODE_KEY) || '').toLowerCase();
+  if (saved === 'lite' || saved === 'full') return saved;
+  return DEFAULT_APP_MODE === 'lite' ? 'lite' : 'full';
+}
+
+let appMode = resolveInitialAppMode();
+function isLiteMode() { return appMode === 'lite'; }
+
+function ensureLiteCycleStarted() {
+  if (!isLiteMode()) return;
+  if (!safeGetStorage(LITE_CYCLE_START_KEY)) {
+    safeSetStorage(LITE_CYCLE_START_KEY, String(Date.now()));
+  }
+}
+
+function setAppMode(nextMode) {
+  appMode = nextMode === 'lite' ? 'lite' : 'full';
+  safeSetStorage(APP_MODE_KEY, appMode);
+  if (isLiteMode()) ensureLiteCycleStarted();
+  applyTheme();
+  renderAuthState();
+  renderOrders(false);
+}
+
+function applyAppModeUI() {
+  const titleEl = document.getElementById('appHeaderTitle');
+  if (titleEl) {
+    let badge = document.getElementById('liteModeBadge');
+    if (isLiteMode()) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.id = 'liteModeBadge';
+        badge.textContent = 'LITE';
+        badge.className = 'ml-2 px-2 py-0.5 text-[10px] font-bold uppercase rounded-full badge-taken align-middle';
+        titleEl.appendChild(badge);
+      }
+    } else if (badge) {
+      badge.remove();
+    }
+  }
+
+  const fullBtn = document.getElementById('modeFullBtn');
+  const liteBtn = document.getElementById('modeLiteBtn');
+  const hint = document.getElementById('appModeHint');
+  if (fullBtn && liteBtn) {
+    fullBtn.className = 'py-2.5 px-3 rounded-full border text-xs transition cursor-pointer ' +
+      (!isLiteMode() ? 'btn-accent font-semibold' : 'page-bg muted');
+    liteBtn.className = 'py-2.5 px-3 rounded-full border text-xs transition cursor-pointer ' +
+      (isLiteMode() ? 'btn-accent font-semibold' : 'page-bg muted');
+  }
+  if (hint) hint.textContent = isLiteMode() ? 'Лайт' : 'Полная';
+
+  const banner = document.getElementById('liteInfoBanner');
+  if (banner) banner.classList.toggle('hidden', !isLiteMode());
+  const counter = document.getElementById('liteOrdersCounter');
+  if (counter && isLiteMode()) {
+    counter.textContent = `Заказов: ${orders.length} / ${LITE_MAX_ORDERS}`;
+  }
+
+  const addClientBlock = document.getElementById('addClientFormBlock');
+  const liteClientNotice = document.getElementById('liteClientsNotice');
+  if (addClientBlock) addClientBlock.classList.toggle('hidden', isLiteMode() || !isEmployer());
+  if (liteClientNotice) liteClientNotice.classList.toggle('hidden', !isLiteMode());
+}
+
+async function enforceLitePeriodicSessionReset() {
+  if (!isLiteMode()) return false;
+  ensureLiteCycleStarted();
+  const startTs = Number(safeGetStorage(LITE_CYCLE_START_KEY) || 0);
+  const now = Date.now();
+  if (!startTs || (now - startTs) < LITE_SESSION_CYCLE_MS) return false;
+
+  safeSetStorage(LITE_CYCLE_START_KEY, String(now));
+  if (!currentUser) return false;
+
+  allowNextReload();
+  try { if (sb?.auth) await sb.auth.signOut(); } catch (_e) {}
+  clearCachedSession();
+  currentUser = null;
+  currentProfile = null;
+  renderAuthState();
+
+  const errEl = document.getElementById('authError');
+  if (errEl) {
+    errEl.textContent = `В лайт-версии сессия сбрасывается каждые ${LITE_SESSION_CYCLE_DAYS} дней. Войдите снова, чтобы продолжить.`;
+    errEl.classList.remove('hidden');
+  }
+  return true;
+}
+
+function checkLiteOrderQuota() {
+  if (!isLiteMode()) return { ok: true };
+  if (orders.length >= LITE_MAX_ORDERS) {
+    return {
+      ok: false,
+      message: `В лайт-версии можно хранить не более ${LITE_MAX_ORDERS} заказов (сейчас: ${orders.length}).`
+    };
+  }
+  return { ok: true };
+}
+
 const DEFAULT_SUPABASE_URL = 'https://gsakpcbygcojtcezbdyb.supabase.co';
 const DEFAULT_SUPABASE_KEY = 'sb_publishable_qMLAjFNzd5OfCEeF8LHWaA_-Bv7Qnia';
 const INACTIVITY_LIMIT_MS = 30 * 24 * 60 * 60 * 1000;
@@ -1283,6 +1467,7 @@ window.addEventListener('popstate',() => {
 
 function openClientsFullScreen() {
   clearModalTimer('clientsFullScreen');
+  applyAppModeUI();
   renderClientsRating();
   const screen = document.getElementById('clientsFullScreen');
   if (!screen) return;
@@ -1524,6 +1709,7 @@ function applyTheme() {
 
   renderSwitch('toggleDescKnob',showDesc);
   renderSwitch('toggleSplitKnob',showSplit);
+  applyAppModeUI();
   syncPullToRefreshLock();
 }
 
@@ -1595,6 +1781,7 @@ function initSupabase() {
   const{ url, key } = getConfig();
   document.getElementById('cfgUrl').value = url;
   document.getElementById('cfgKey').value = key;
+  ensureLiteCycleStarted();
   applyTheme();
 
   try {
@@ -1674,6 +1861,8 @@ async function checkSession() {
     }
   }
 
+  await enforceLitePeriodicSessionReset();
+
   if (!authListenerAttached) {
     authListenerAttached = true;
     sb.auth.onAuthStateChange(async(event,session) => {
@@ -1698,10 +1887,23 @@ async function checkSession() {
         await ensureCurrentProfile();
         saveCachedSession(session);
         renderAuthState();
+        await enforceLitePeriodicSessionReset();
       }
     });
   }
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    ensureLiteCycleStarted();
+    enforceLitePeriodicSessionReset();
+  }
+});
+
+window.addEventListener('pageshow', () => {
+  ensureLiteCycleStarted();
+  enforceLitePeriodicSessionReset();
+});
 
 async function ensureCurrentProfile() {
   if (!currentUser) return;
@@ -1882,7 +2084,6 @@ let lbGestureMode=null, lbPanStartX=0, lbPanStartY=0, lbOriginTx=0, lbOriginTy=0
 let lbPinchStartDist=0, lbPinchStartScale=1, lbPinchMidClientX=0, lbPinchMidClientY=0, lbPinchOriginTx=0, lbPinchOriginTy=0;
 let lbSuppressNextClick=false;
 
-// свайп по карусели фото
 const carouselSwipeState = new Map();
 
 function attachCarouselSwipeHandlers(wrapEl,carouselId,total) {
@@ -2293,8 +2494,9 @@ function renderPhotoCarousel(photos,carouselId,compact=false) {
 
 let pendingCompleteOrderId=null, draftPhotoReportList=[];
 
-// ужимаем фотки перед сохранением
 function compressImageFile(file,maxSide=1600,quality=0.85) {
+  const effectiveSide = isLiteMode() ? Math.min(maxSide, 1024) : maxSide;
+  const effectiveQuality = isLiteMode() ? Math.min(quality, 0.78) : quality;
   return new Promise((resolve,reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Не удалось прочитать файл'));
@@ -2303,9 +2505,9 @@ function compressImageFile(file,maxSide=1600,quality=0.85) {
       img.onerror = () => reject(new Error('Не удалось загрузить изображение'));
       img.onload = () => {
         let{ width, height } = img;
-        if (width > maxSide || height > maxSide) {
-          if (width >= height) { height = Math.round((height * maxSide) / width); width = maxSide; }
-          else { width = Math.round((width * maxSide) / height); height = maxSide; }
+        if (width > effectiveSide || height > effectiveSide) {
+          if (width >= height) { height = Math.round((height * effectiveSide) / width); width = effectiveSide; }
+          else { width = Math.round((width * effectiveSide) / height); height = effectiveSide; }
         }
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1,width);
@@ -2313,7 +2515,7 @@ function compressImageFile(file,maxSide=1600,quality=0.85) {
         const ctx = canvas.getContext('2d');
         if (!ctx) return reject(new Error('Canvas недоступен'));
         ctx.drawImage(img,0,0,canvas.width,canvas.height);
-        resolve(canvas.toDataURL('image/jpeg',quality));
+        resolve(canvas.toDataURL('image/jpeg',effectiveQuality));
       };
       img.src = String(reader.result || '');
     };
@@ -2364,6 +2566,20 @@ async function handlePhotoFilesSelected(event) {
   const files = Array.from(event?.target?.files || []);
   if (!files.length) return;
   const statusEl = document.getElementById('photoReportStatus');
+
+  if (isLiteMode()) {
+    const remaining = LITE_MAX_PHOTOS - draftPhotoReportList.length;
+    if (remaining <= 0) {
+      if (statusEl) statusEl.textContent = `В лайт-версии можно прикрепить не более ${LITE_MAX_PHOTOS} фото.`;
+      if (event.target) event.target.value = '';
+      return;
+    }
+    if (files.length > remaining) {
+      alert(`В лайт-версии доступно не более ${LITE_MAX_PHOTOS} фото на заказ. Будут добавлены первые ${remaining}.`);
+    }
+    files.splice(remaining);
+  }
+
   if (statusEl) statusEl.textContent = 'Обработка фотографий...';
 
   for (const file of files) {
@@ -2392,9 +2608,10 @@ function renderPhotoReportDraft() {
 
   if (submitBtn) submitBtn.disabled = draftPhotoReportList.length === 0;
   if (statusEl) {
+    const limitNote = isLiteMode() ? ` (лимит лайт-версии: ${LITE_MAX_PHOTOS})` : '';
     statusEl.textContent = draftPhotoReportList.length
-      ? `Выбрано фото: ${draftPhotoReportList.length} (нажмите на фото, чтобы посмотреть целиком)`
-      : 'Добавьте хотя бы одно фото с камеры или из галереи.';
+      ? `Выбрано фото: ${draftPhotoReportList.length}${limitNote}`
+      : `Добавьте хотя бы одно фото с камеры или из галереи${limitNote}.`;
   }
   if (!grid) return;
 
@@ -2503,7 +2720,6 @@ function buildNavigatorUrls(address) {
   return { universal: webUrl, yandex: webUrl, app: appUrl };
 }
 
-// пробуем открыть приложение навигатора, если не вышло — кидаем в веб-карты
 function openYandexNavigator(address,ev) {
   if (ev) ev.stopPropagation();
   if (!address) return;
@@ -2644,7 +2860,7 @@ function renderAuthState() {
     if (clientsNavBtn) clientsNavBtn.classList.toggle('hidden',!canOpenWorkspaceViews);
     if (financeNavBtn) financeNavBtn.classList.toggle('hidden',!canOpenWorkspaceViews);
     teamTab.classList.toggle('hidden',!employerRole);
-    if (addClientBlock) addClientBlock.classList.toggle('hidden',!employerRole);
+    if (addClientBlock) addClientBlock.classList.toggle('hidden',isLiteMode() || !employerRole);
     tabBar.className = 'flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 p-1.5 rounded-full border panel text-xs';
 
     splitBlock.classList.toggle('hidden',!employerRole);
@@ -2682,6 +2898,7 @@ function renderAuthState() {
     infoEl.textContent = 'Вы не вошли в аккаунт';
     logoutBtn.classList.add('hidden');
   }
+  applyAppModeUI();
   syncPullToRefreshLock();
 }
 
@@ -2757,6 +2974,7 @@ async function handleAuth(e) {
       errEl.classList.remove('hidden');
     } else {
       safeSetStorage('orders_last_active',String(Date.now()));
+      if (isLiteMode()) safeSetStorage(LITE_CYCLE_START_KEY, String(Date.now()));
     }
   } catch (err) {
     errEl.textContent = localizeAuthError(err?.message || err);
@@ -2916,6 +3134,7 @@ async function loadInitialData(options={}) {
     renderClientsRating();
     populateClientSelect();
     updateSplitUI();
+    applyAppModeUI();
     renderOrders(false);
 
     if (selectedOrderId) {
@@ -2963,6 +3182,7 @@ function showClientMsg(text,isError=false) {
 
 function handleAddClient(e) {
   e.preventDefault();
+  if (isLiteMode()) return showClientMsg('В лайт-версии ручное добавление заказчиков отключено.', true);
   if (!isEmployer()) return;
   const workspaceId = getWorkspaceEmployerId();
   const nameInput = document.getElementById('clientNameInput');
@@ -3118,7 +3338,6 @@ function showEmpMsg(text,isError=false) {
   el.textContent = text;
 }
 
-// если юзера ещё нет — регаем через отдельный клиент без потери текущей сессии
 async function addOrCreateEmployee(e) {
   e.preventDefault();
   if (!isEmployer()) return;
@@ -3261,6 +3480,9 @@ async function createOrder(e) {
   e.preventDefault();
   if (isCreatingOrder) return;
   if (!isEmployer()) return alert('Недостаточно прав для создания заказа');
+  const quota = checkLiteOrderQuota();
+  if (!quota.ok) return alert(quota.message);
+
   const titleInput = document.getElementById('orderTitle');
   const clientSelect = document.getElementById('orderClientSelect');
   const clientNameInput = document.getElementById('orderClientName');
@@ -3299,7 +3521,6 @@ async function createOrder(e) {
     };
     let{ data, error } = await sb.from('orders').insert(payload).select().single();
     const errText = `${error?.message || ''} ${error?.details || ''} ${error?.hint || ''}`;
-    // фоллбэк на случай если в базе ещё нет части новых колонок
     if (error && (errText.includes('employer_id') || errText.includes('customer_name') || errText.includes('customer_phone') || errText.includes('address') || errText.includes('assigned_to_id') || errText.includes('assigned_to_name') || errText.includes('schema cache') || errText.includes('column'))) {
       const fallbackPayload = {
         title, description, amount,
@@ -3705,6 +3926,8 @@ function populateAssigneeSelect() {
 
 function openCreateModal() {
   if (!isEmployer()) return;
+  const quota = checkLiteOrderQuota();
+  if (!quota.ok) return alert(quota.message);
   clearModalTimer('createModal');
   populateClientSelect();
   populateAssigneeSelect();
@@ -3955,6 +4178,7 @@ function renderOrders(loading=false) {
 
   document.getElementById('activeCount').textContent = activeOrders.length;
   document.getElementById('completedCount').textContent = completedOrders.length;
+  applyAppModeUI();
 
   const list = currentTab === 'active' ? activeOrders : completedOrders;
   const container = document.getElementById('ordersList');
@@ -3998,7 +4222,6 @@ function renderOrders(loading=false) {
     const padCls = isRow ? 'px-3 py-1.5' : 'w-full py-2';
     const secBtnCls = isRow ? 'px-2.5 py-1.5' : 'w-full py-1.5';
 
-    // кнопки «на паузу» и «отменить» оставляем только внутри раскрытого заказа
     const isAssignedToMe = o.status === 'open' && o.assigned_to_id && String(o.assigned_to_id) === String(currentUser?.id);
     const isAssignedToSomeone = o.status === 'open' && Boolean(o.assigned_to_id);
     let cardExtra = isAssignedToSomeone ? 'order-card-taken' : '';
@@ -4220,7 +4443,6 @@ function openDevSettingsModal() {
   requestAnimationFrame(() => dm.classList.add('m3-modal-open'));
 }
 
-// скрытое окно: 5 быстрых тапов по заголовку + удержание на 5-й раз
 (function initDevGesture() {
   const titleEl = document.getElementById('appHeaderTitle');
   if (!titleEl) return;
