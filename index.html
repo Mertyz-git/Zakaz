@@ -5,7 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" id="themeColorMeta" content="#f8f9ff" />
   <meta name="color-scheme" content="light" />
-  <title>Заказы</title>
+  <title>Мой заказ</title>
+  <!-- Скрытое модальное окно: Настройки разработчика -->
+  <div id="devSettingsModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closeModal('devSettingsModal')">
+    <div class="surface rounded-2xl max-w-lg w-full p-6 border space-y-4 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex justify-between items-center border-b pb-3" style="border-color: var(--border);">
+        <div>
+          <h3 class="font-bold text-lg">Настройки разработчика</h3>
+          <p class="text-[11px] muted">Подключение к Supabase</p>
+        </div>
+        <button type="button" onclick="closeModal('devSettingsModal')" class="w-8 h-8 rounded-lg border panel flex items-center justify-center text-xl cursor-pointer">&times;</button>
+      </div>
+
+      <div id="settingsConnPane" class="space-y-3">
+        <div id="connStatus" class="text-xs muted flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-slate-400"></span> Подключение...
+        </div>
+        <div>
+          <label class="block text-xs font-medium muted mb-1">Project URL</label>
+          <input id="cfgUrl" type="url" class="w-full px-3 py-2 rounded-xl border input-field text-sm font-mono outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium muted mb-1">Anon / Publishable Key</label>
+          <input id="cfgKey" type="text" class="w-full px-3 py-2 rounded-xl border input-field text-sm font-mono outline-none" />
+        </div>
+        <div class="flex flex-wrap justify-between gap-2 pt-2">
+          <button type="button" onclick="resetSettingsToDefault()"
+            class="px-3 py-2 text-xs rounded-xl border panel cursor-pointer">
+            Сбросить на стандартные
+          </button>
+          <button type="button" onclick="saveSettings()"
+            class="px-4 py-2 text-sm rounded-xl border btn-accent font-medium cursor-pointer">
+            Сохранить и переподключиться
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     window.tailwind = window.tailwind || {};
     window.tailwind.config = { darkMode: 'class' };
@@ -517,32 +554,37 @@
 
     #orderDetailModal,
     #createModal,
-    #settingsModal {
+    #settingsModal,
+    #devSettingsModal {
       opacity: 0;
       transition: opacity 220ms var(--m3-ease-standard);
     }
 
     #orderDetailModal.m3-modal-open,
     #createModal.m3-modal-open,
-    #settingsModal.m3-modal-open {
+    #settingsModal.m3-modal-open,
+    #devSettingsModal.m3-modal-open {
       opacity: 1;
     }
 
     #createModal > div,
-    #settingsModal > div {
+    #settingsModal > div,
+    #devSettingsModal > div {
       opacity: 0;
       transform: translateY(12px) scale(0.95);
       transition: transform 260ms var(--m3-ease-decel), opacity 190ms var(--m3-ease-decel);
     }
 
     #createModal.m3-modal-open > div,
-    #settingsModal.m3-modal-open > div {
+    #settingsModal.m3-modal-open > div,
+    #devSettingsModal.m3-modal-open > div {
       opacity: 1;
       transform: translateY(0) scale(1);
     }
 
     #createModal:not(.m3-modal-open) > div,
-    #settingsModal:not(.m3-modal-open) > div {
+    #settingsModal:not(.m3-modal-open) > div,
+    #devSettingsModal:not(.m3-modal-open) > div {
       opacity: 0;
       transform: translateY(8px) scale(0.96);
       transition: transform 190ms var(--m3-ease-accel), opacity 170ms var(--m3-ease-accel);
@@ -575,7 +617,7 @@
     </div>
     <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
-        <h1 class="font-bold text-xl tracking-tight">Заказы</h1>
+        <h1 id="appHeaderTitle" class="font-bold text-xl tracking-tight select-none cursor-default">Мой заказ</h1>
         <span id="roleBadge" class="hidden text-[11px] px-2.5 py-0.5 rounded-full font-semibold panel border"></span>
       </div>
 
@@ -641,7 +683,7 @@
           <input id="authIsEmployer" type="checkbox" class="w-4 h-4 accent-indigo-500 rounded cursor-pointer" />
           <div class="text-xs">
             <div class="font-semibold">Я работодатель</div>
-            <div class="muted text-[11px]">Без галочки вы регистрируетесь как неприкреплённый сотрудник</div>
+            <div class="muted text-[11px]">Без галочки вы регистрируетесь как неприкреплённый исполнитель</div>
           </div>
         </label>
 
@@ -670,7 +712,7 @@
       </form>
     </section>
 
-    <!-- Баннер для неприкреплённого сотрудника -->
+    <!-- Баннер для неприкреплённого исполнителя -->
     <section id="unassignedBanner" class="hidden max-w-xl mx-auto rounded-2xl border surface p-6 text-center space-y-2.5">
       <div class="text-base font-bold">Вы не прикреплены к работодателю</div>
       <p class="text-xs muted leading-relaxed">
@@ -741,12 +783,19 @@
             class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition"></textarea>
         </div>
         <div>
+          <label class="block text-xs font-medium muted mb-1">Назначить исполнителя (необязательно)</label>
+          <select id="orderAssignee" class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition cursor-pointer">
+            <option value="">В открытый доступ (всем исполнителям)</option>
+          </select>
+          <p class="text-[11px] muted mt-1">Если выбрать исполнителя — заказ придёт лично ему (можно взять или отклонить). Если не выбирать — сразу будет в открытом доступе.</p>
+        </div>
+        <div>
           <label class="block text-xs font-medium muted mb-1">Сумма (₽)</label>
           <input id="orderAmount" required type="number" min="0" step="1" placeholder="1000" oninput="updateCreatePreview()"
             class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition" />
         </div>
         <div id="createSplitPreview" class="border panel rounded-xl px-3.5 py-2.5 text-xs flex justify-between">
-          <span>Сотруднику: <strong class="text-exec">0 ₽</strong></span>
+          <span>Исполнителю: <strong class="text-exec">0 ₽</strong></span>
           <span>Работодателю: <strong class="text-founder">0 ₽</strong></span>
         </div>
         <div class="flex justify-end gap-2 pt-2">
@@ -772,9 +821,8 @@
 
       <div id="settingsTabBar" class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 p-1.5 rounded-xl border panel text-xs">
         <button id="sTabView" type="button" onclick="switchSettingsTab('view')" class="flex-1 py-1.5 px-2.5 font-semibold rounded-lg page-bg border cursor-pointer text-center">Вид</button>
-        <button id="sTabTeam" type="button" onclick="switchSettingsTab('team')" class="flex-1 py-1.5 px-2.5 font-medium rounded-lg muted cursor-pointer text-center hidden">Сотрудники</button>
+        <button id="sTabTeam" type="button" onclick="switchSettingsTab('team')" class="flex-1 py-1.5 px-2.5 font-medium rounded-lg muted cursor-pointer text-center hidden">Исполнители</button>
         <button id="sTabStats" type="button" onclick="switchSettingsTab('stats')" class="flex-1 py-1.5 px-2.5 font-medium rounded-lg muted cursor-pointer text-center">Финансы</button>
-        <button id="sTabConn" type="button" onclick="switchSettingsTab('conn')" class="flex-1 py-1.5 px-2.5 font-medium rounded-lg muted cursor-pointer text-center">Supabase</button>
       </div>
 
       <!-- Вкладка 1: Вид, тема, доля (только работодатель), смена пароля, аккаунт -->
@@ -836,16 +884,16 @@
           <div class="flex items-center justify-between gap-2">
             <span class="font-semibold text-xs">Авторасчёт доли</span>
             <span id="splitLabel" class="text-xs font-semibold px-2.5 py-1 rounded-full border page-bg">
-              70% сотрудник / 30% работодатель
+              70% исполнитель / 30% работодатель
             </span>
           </div>
           <input id="splitSlider" type="range" min="0" max="100" step="5" value="70"
             oninput="previewSplit(this.value)" onchange="saveSplitPercent(this.value)"
             class="m3-slider" style="--m3-progress: 70%;" />
           <div class="flex justify-between text-[11px] muted">
-            <span>0% сотруднику</span>
+            <span>0% исполнителю</span>
             <span>50 / 50</span>
-            <span>100% сотруднику</span>
+            <span>100% исполнителю</span>
           </div>
         </div>
 
@@ -871,29 +919,29 @@
         </div>
       </div>
 
-      <!-- Вкладка 2: Сотрудники (только работодатель) -->
+      <!-- Вкладка 2: Исполнители (только работодатель) -->
       <div id="settingsTeamPane" class="hidden space-y-4">
         <div class="border rounded-xl panel p-4 space-y-3">
-          <div class="font-semibold text-xs">Принять или создать сотрудника по почте</div>
+          <div class="font-semibold text-xs">Принять или создать исполнителя по почте</div>
           <p class="text-[11px] muted leading-relaxed">
-            Если сотрудник уже зарегистрирован и свободен — он прикрепится к вам.
+            Если исполнитель уже зарегистрирован и свободен — он прикрепится к вам.
             Если нет — создастся новый аккаунт со стандартным паролем <strong>123456789</strong> (его можно сменить в настройках).
           </p>
           <form onsubmit="addOrCreateEmployee(event)" class="space-y-2.5">
-            <input id="empEmail" type="email" required placeholder="Email сотрудника"
+            <input id="empEmail" type="email" required placeholder="Email исполнителя"
               class="w-full px-3 py-2 rounded-xl border input-field text-xs outline-none" />
             <input id="empName" type="text" placeholder="Имя (для нового аккаунта, необязательно)"
               class="w-full px-3 py-2 rounded-xl border input-field text-xs outline-none" />
             <div id="empMsg" class="text-xs hidden rounded-lg px-3 py-2 border"></div>
             <button id="empSubmitBtn" type="submit"
               class="w-full py-2.5 rounded-xl border btn-accent text-xs font-semibold cursor-pointer">
-              Принять / Создать сотрудника
+              Принять / Создать исполнителя
             </button>
           </form>
         </div>
 
         <div class="border rounded-xl panel p-4 space-y-2">
-          <div class="text-xs font-semibold">Ваши сотрудники</div>
+          <div class="text-xs font-semibold">Ваши исполнители</div>
           <div id="teamList" class="text-xs space-y-2 max-h-52 overflow-y-auto muted"></div>
         </div>
       </div>
@@ -912,17 +960,17 @@
               <div id="statFounder" class="font-bold text-sm mt-0.5">0 ₽</div>
             </div>
             <div class="border rounded-xl p-3 stat-exec">
-              <div class="text-[11px] opacity-90">Сотрудникам</div>
+              <div class="text-[11px] opacity-90">Исполнителям</div>
               <div id="statExecutors" class="font-bold text-sm mt-0.5">0 ₽</div>
             </div>
           </div>
           <div class="border rounded-xl panel p-3.5">
-            <div class="text-xs font-semibold mb-2">По сотрудникам</div>
+            <div class="text-xs font-semibold mb-2">По исполнителям</div>
             <div id="executorBreakdown" class="text-xs muted space-y-1.5 max-h-40 overflow-y-auto"></div>
           </div>
         </div>
 
-        <!-- Блок финансов сотрудника (только свой заработок) -->
+        <!-- Блок финансов исполнителя (только свой заработок) -->
         <div id="employeeStatsBlock" class="space-y-3 hidden">
           <div class="grid grid-cols-2 gap-2.5 text-center">
             <div class="border rounded-xl p-4 stat-exec">
@@ -937,30 +985,6 @@
         </div>
       </div>
 
-      <!-- Вкладка 4: Подключение Supabase -->
-      <div id="settingsConnPane" class="hidden space-y-3">
-        <div id="connStatus" class="text-xs muted flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-slate-400"></span> Подключение...
-        </div>
-        <div>
-          <label class="block text-xs font-medium muted mb-1">Project URL</label>
-          <input id="cfgUrl" type="url" class="w-full px-3 py-2 rounded-xl border input-field text-sm font-mono outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium muted mb-1">Anon / Publishable Key</label>
-          <input id="cfgKey" type="text" class="w-full px-3 py-2 rounded-xl border input-field text-sm font-mono outline-none" />
-        </div>
-        <div class="flex flex-wrap justify-between gap-2 pt-2">
-          <button type="button" onclick="resetSettingsToDefault()"
-            class="px-3 py-2 text-xs rounded-xl border panel cursor-pointer">
-            Сбросить на стандартные
-          </button>
-          <button type="button" onclick="saveSettings()"
-            class="px-4 py-2 text-sm rounded-xl border btn-accent font-medium cursor-pointer">
-            Сохранить и переподключиться
-          </button>
-        </div>
-      </div>
 
     </div>
   </div>
@@ -995,7 +1019,7 @@
     const INACTIVITY_LIMIT_MS = 30 * 24 * 60 * 60 * 1000;
     const DEFAULT_EMPLOYEE_PASS = '123456789';
 
-    const SQL_SCRIPT = `-- 1. Профили (древо аккаунтов: работодатель -> сотрудники)
+    const SQL_SCRIPT = `-- 1. Профили (древо аккаунтов: работодатель -> исполнители)
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text not null unique,
@@ -1026,6 +1050,8 @@ create table if not exists public.orders (
 alter table public.orders add column if not exists employer_id uuid references public.profiles(id) on delete cascade;
 alter table public.orders add column if not exists customer_phone text default '';
 alter table public.orders add column if not exists address text default '';
+alter table public.orders add column if not exists assigned_to_id uuid;
+alter table public.orders add column if not exists assigned_to_name text;
 notify pgrst, 'reload schema';
 
 -- 3. Realtime
@@ -1392,6 +1418,33 @@ create policy "allow_all_orders" on public.orders
 
 
     const LOCAL_CONTACTS_KEY = 'orders_local_contacts_v1';
+    const LOCAL_ASSIGNEES_KEY = 'orders_local_assignees_v1';
+
+    function getLocalAssigneesMap() {
+      try {
+        return JSON.parse(safeGetStorage(LOCAL_ASSIGNEES_KEY) || '{}') || {};
+      } catch (_e) {
+        return {};
+      }
+    }
+
+    function saveLocalOrderAssignee(orderId, assignedId, assignedName) {
+      if (!orderId) return;
+      try {
+        const map = getLocalAssigneesMap();
+        const key = String(orderId);
+        if (assignedId) {
+          map[key] = { assigned_to_id: String(assignedId), assigned_to_name: assignedName || '' };
+        } else {
+          delete map[key];
+        }
+        safeSetStorage(LOCAL_ASSIGNEES_KEY, JSON.stringify(map));
+      } catch (_e) {}
+    }
+
+    function clearLocalOrderAssignee(orderId) {
+      saveLocalOrderAssignee(orderId, null, null);
+    }
 
     function getLocalOrderContactsMap() {
       try {
@@ -1418,6 +1471,8 @@ create policy "allow_all_orders" on public.orders
     function mergeOrderWithLocalContacts(order) {
       if (!order) return order;
       const local = getLocalOrderContactsMap()[String(order.id)];
+      const localAsg = getLocalAssigneesMap()[String(order.id)];
+      const hasRemoteAssigned = Object.prototype.hasOwnProperty.call(order, 'assigned_to_id');
       return {
         ...order,
         customer_phone: (order.customer_phone && String(order.customer_phone).trim())
@@ -1425,7 +1480,13 @@ create policy "allow_all_orders" on public.orders
           : (local?.customer_phone || ''),
         address: (order.address && String(order.address).trim())
           ? String(order.address).trim()
-          : (local?.address || '')
+          : (local?.address || ''),
+        assigned_to_id: hasRemoteAssigned
+          ? (order.assigned_to_id || null)
+          : (localAsg?.assigned_to_id || null),
+        assigned_to_name: hasRemoteAssigned
+          ? (order.assigned_to_name || '')
+          : (localAsg?.assigned_to_name || '')
       };
     }
 
@@ -1609,7 +1670,7 @@ create policy "allow_all_orders" on public.orders
         roleBadge.classList.remove('hidden');
         roleBadge.textContent = employerRole
           ? 'Работодатель'
-          : (hasEmployer ? 'Сотрудник' : 'Без работодателя');
+          : (hasEmployer ? 'Исполнитель' : 'Без работодателя');
 
         createBtn.classList.toggle('hidden', !employerRole);
         teamTab.classList.toggle('hidden', !employerRole);
@@ -1857,7 +1918,7 @@ create policy "allow_all_orders" on public.orders
     function renderTeamList() {
       const container = document.getElementById('teamList');
       if (!teamMembers.length) {
-        container.innerHTML = '<div class="muted">Пока нет прикреплённых сотрудников</div>';
+        container.innerHTML = '<div class="muted">Пока нет прикреплённых исполнителей</div>';
         return;
       }
       container.innerHTML = teamMembers.map(m => `
@@ -1895,21 +1956,21 @@ create policy "allow_all_orders" on public.orders
 
         if (existing) {
           if (existing.role === 'employer') {
-            showEmpMsg('Этот аккаунт зарегистрирован как работодатель и не может быть добавлен сотрудником.', true);
+            showEmpMsg('Этот аккаунт зарегистрирован как работодатель и не может быть добавлен исполнителем.', true);
             return;
           }
           if (existing.employer_id && existing.employer_id !== currentProfile.id) {
-            showEmpMsg('Этот сотрудник уже занят другим работодателем.', true);
+            showEmpMsg('Этот исполнитель уже занят другим работодателем.', true);
             return;
           }
           if (existing.employer_id === currentProfile.id) {
-            showEmpMsg('Этот сотрудник уже в вашей команде.');
+            showEmpMsg('Этот исполнитель уже в вашей команде.');
             return;
           }
-          // Свободный сотрудник — прикрепляем к текущему работодателю
+          // Свободный исполнитель — прикрепляем к текущему работодателю
           const { error } = await sb.from('profiles').update({ employer_id: currentProfile.id }).eq('id', existing.id);
           if (error) throw error;
-          showEmpMsg(`Сотрудник ${existing.display_name || email} успешно принят в команду!`);
+          showEmpMsg(`Исполнитель ${existing.display_name || email} успешно принят в команду!`);
           document.getElementById('empEmail').value = '';
           document.getElementById('empName').value = '';
           await loadInitialData();
@@ -1962,7 +2023,7 @@ create policy "allow_all_orders" on public.orders
     }
 
     async function removeEmployee(empId) {
-      if (!confirm('Открепить этого сотрудника от вашей команды?')) return;
+      if (!confirm('Открепить этого исполнителя от вашей команды?')) return;
       const { error } = await sb.from('profiles').update({ employer_id: null }).eq('id', empId).eq('employer_id', currentProfile.id);
       if (error) return alert('Ошибка: ' + error.message);
       await loadInitialData();
@@ -1991,7 +2052,7 @@ create policy "allow_all_orders" on public.orders
         slider.style.setProperty('--m3-progress', `${pct}%`);
       }
       const founderPct = 100 - pct;
-      if (label) label.textContent = `${pct}% сотрудник / ${founderPct}% работодатель`;
+      if (label) label.textContent = `${pct}% исполнитель / ${founderPct}% работодатель`;
     }
 
     function updateCreatePreview() {
@@ -1999,7 +2060,7 @@ create policy "allow_all_orders" on public.orders
       const execShare = Math.round(amount * executorPercent / 100);
       const founderShare = amount - execShare;
       document.getElementById('createSplitPreview').innerHTML = `
-        <span>Сотруднику: <strong class="text-exec">${execShare.toLocaleString()} ₽</strong></span>
+        <span>Исполнителю: <strong class="text-exec">${execShare.toLocaleString()} ₽</strong></span>
         <span>Работодателю: <strong class="text-founder">${founderShare.toLocaleString()} ₽</strong></span>
       `;
     }
@@ -2029,8 +2090,12 @@ create policy "allow_all_orders" on public.orders
       setCreateSubmitting(true);
       const phoneInput = document.getElementById('orderPhone');
       const addressInput = document.getElementById('orderAddress');
+      const assigneeInput = document.getElementById('orderAssignee');
       const customerPhone = phoneInput ? phoneInput.value.trim() : '';
       const address = addressInput ? addressInput.value.trim() : '';
+      const assignedId = assigneeInput ? (assigneeInput.value || null) : null;
+      const assignedMember = assignedId ? teamMembers.find(m => String(m.id) === String(assignedId)) : null;
+      const assignedName = assignedMember ? (assignedMember.display_name || assignedMember.email) : '';
 
       try {
         const payload = {
@@ -2039,14 +2104,16 @@ create policy "allow_all_orders" on public.orders
           customer_phone: customerPhone,
           address: address,
           status: 'open',
+          assigned_to_id: assignedId,
+          assigned_to_name: assignedName,
           created_by_id: currentUser.id,
           created_by_name: getUserDisplayName()
         };
         let missingContactCols = false;
         let { data, error } = await sb.from('orders').insert(payload).select().single();
         const errText = `${error?.message || ''} ${error?.details || ''} ${error?.hint || ''}`;
-        if (error && (errText.includes('employer_id') || errText.includes('customer_phone') || errText.includes('address') || errText.includes('schema cache') || errText.includes('column'))) {
-          if (errText.includes('customer_phone') || errText.includes('address') || errText.includes('schema cache') || errText.includes('column')) {
+        if (error && (errText.includes('employer_id') || errText.includes('customer_phone') || errText.includes('address') || errText.includes('assigned_to_id') || errText.includes('assigned_to_name') || errText.includes('schema cache') || errText.includes('column'))) {
+          if (errText.includes('customer_phone') || errText.includes('address') || errText.includes('assigned_to_') || errText.includes('schema cache') || errText.includes('column')) {
             missingContactCols = true;
           }
           const fallbackPayload = {
@@ -2063,21 +2130,24 @@ create policy "allow_all_orders" on public.orders
 
         if (data) {
           saveLocalOrderContacts(data.id, customerPhone, address);
+          if (assignedId) saveLocalOrderAssignee(data.id, assignedId, assignedName);
           if (!data.customer_phone && customerPhone) data.customer_phone = customerPhone;
           if (!data.address && address) data.address = address;
+          if (!data.assigned_to_id && assignedId) {
+            data.assigned_to_id = assignedId;
+            data.assigned_to_name = assignedName;
+          }
           orders = [data, ...orders.filter(x => String(x.id) !== String(data.id))];
           renderOrders(false);
         }
 
         closeModal('createModal');
-        if (missingContactCols && (customerPhone || address)) {
-          alert('Заказ создан, но в вашей базе Supabase ещё нет колонок customer_phone и address — поэтому телефон и адрес не сохранятся на других устройствах. Откройте Настройки -> SQL и выполните скрипт в Supabase SQL Editor.');
-        }
         titleInput.value = '';
         descInput.value = '';
         amountInput.value = '';
         if (phoneInput) phoneInput.value = '';
         if (addressInput) addressInput.value = '';
+        if (assigneeInput) assigneeInput.value = '';
         loadInitialData({ skipProfileCheck: true, silent: true });
       } finally {
         setCreateSubmitting(false);
@@ -2100,15 +2170,50 @@ create policy "allow_all_orders" on public.orders
       if (busyOrderIds.has(key)) return;
       setOrderBusy(key, true);
       try {
-        const { data, error } = await sb.from('orders').update({
+        const updatePayload = {
           status: 'taken',
           taken_by_id: currentUser.id,
-          taken_by_name: getUserDisplayName()
-        }).eq('id', id).eq('status', 'open').select().maybeSingle();
+          taken_by_name: getUserDisplayName(),
+          assigned_to_id: null,
+          assigned_to_name: null
+        };
+        let { data, error } = await sb.from('orders').update(updatePayload).eq('id', id).eq('status', 'open').select().maybeSingle();
+        if (error && (`${error.message || ''}`.includes('assigned_to_') || `${error.message || ''}`.includes('column'))) {
+          ({ data, error } = await sb.from('orders').update({
+            status: 'taken',
+            taken_by_id: currentUser.id,
+            taken_by_name: getUserDisplayName()
+          }).eq('id', id).eq('status', 'open').select().maybeSingle());
+        }
 
         if (error) return alert('Не удалось взять заказ: ' + error.message);
         if (!data) return alert('Этот заказ уже занят или недоступен');
-        orders = orders.map(o => String(o.id) === key ? data : o);
+        clearLocalOrderAssignee(id);
+        orders = orders.map(o => String(o.id) === key ? { ...data, assigned_to_id: null, assigned_to_name: null } : o);
+        loadInitialData({ skipProfileCheck: true, silent: true });
+      } finally {
+        setOrderBusy(key, false);
+      }
+    }
+
+    async function declineAssignedOrder(id) {
+      const key = String(id);
+      if (busyOrderIds.has(key)) return;
+      if (!confirm('Отклонить этот заказ? Он перейдёт в открытый доступ для всех исполнителей.')) return;
+      setOrderBusy(key, true);
+      try {
+        let { data, error } = await sb.from('orders').update({
+          assigned_to_id: null,
+          assigned_to_name: null
+        }).eq('id', id).eq('status', 'open').select().maybeSingle();
+        if (error && (`${error.message || ''}`.includes('assigned_to_') || `${error.message || ''}`.includes('column'))) {
+          // Если колонки ещё нет в Supabase — сбрасываем локально
+          data = orders.find(o => String(o.id) === key) || null;
+          error = null;
+        }
+        if (error) return alert('Не удалось отклонить заказ: ' + error.message);
+        clearLocalOrderAssignee(id);
+        orders = orders.map(o => String(o.id) === key ? { ...o, ...(data || {}), assigned_to_id: null, assigned_to_name: null } : o);
         loadInitialData({ skipProfileCheck: true, silent: true });
       } finally {
         setOrderBusy(key, false);
@@ -2118,7 +2223,7 @@ create policy "allow_all_orders" on public.orders
     async function reclaimOrder(id) {
       const key = String(id);
       if (busyOrderIds.has(key)) return;
-      if (!isEmployer()) return alert('Отнять заказ у сотрудника может только работодатель');
+      if (!isEmployer()) return alert('Отнять заказ у исполнителя может только работодатель');
       if (!confirm('Отнять этот заказ у исполнителя и вернуть в свободные?')) return;
       setOrderBusy(key, true);
       try {
@@ -2306,9 +2411,27 @@ create policy "allow_all_orders" on public.orders
       });
     }
 
+    function populateAssigneeSelect() {
+      const sel = document.getElementById('orderAssignee');
+      if (!sel) return;
+      const curVal = sel.value;
+      const opts = ['<option value="">В открытый доступ (всем исполнителям)</option>'];
+      for (const m of teamMembers) {
+        const label = m.display_name ? `${m.display_name} (${m.email})` : m.email;
+        opts.push(`<option value="${escapeHtml(m.id)}">${escapeHtml(label)}</option>`);
+      }
+      sel.innerHTML = opts.join('');
+      if (curVal && teamMembers.some(m => String(m.id) === String(curVal))) {
+        sel.value = curVal;
+      } else {
+        sel.value = '';
+      }
+    }
+
     function openCreateModal() {
       if (!isEmployer()) return;
       clearModalTimer('createModal');
+      populateAssigneeSelect();
       updateCreatePreview();
       const cm = document.getElementById('createModal');
       cm.classList.remove('hidden');
@@ -2358,13 +2481,18 @@ create policy "allow_all_orders" on public.orders
       const spinHtml = isBusy ? '<span class="spinner"></span>' : '';
       const disAttr = isBusy ? 'disabled' : '';
 
-      let statusText = 'Свободен';
-      let statusClass = 'badge-open';
+      const isAssignedToMe = o.status === 'open' && o.assigned_to_id && String(o.assigned_to_id) === String(currentUser?.id);
+      const isAssignedToSomeone = o.status === 'open' && Boolean(o.assigned_to_id);
+      let statusText = isAssignedToMe
+        ? 'Назначен вам'
+        : (isAssignedToSomeone ? `Назначен: ${o.assigned_to_name || 'исполнителю'}` : 'Свободен');
+      let statusClass = isAssignedToSomeone ? 'badge-taken' : 'badge-open';
       let actionHtml = `
         <div class="flex flex-col sm:flex-row gap-2.5">
           <button type="button" ${disAttr} onclick="takeOrder('${o.id}')" class="flex-1 py-3 rounded-xl border btn-accent text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">
             ${spinHtml}<span>${isBusy ? 'Обновление...' : 'Взять заказ'}</span>
           </button>
+          ${isAssignedToMe ? `<button type="button" ${disAttr} onclick="declineAssignedOrder('${o.id}')" class="px-5 py-3 rounded-xl border panel text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">Отклонить</button>` : ''}
           ${employerRole ? `<button type="button" ${disAttr} onclick="cancelOpenOrder('${o.id}')" class="px-5 py-3 rounded-xl border btn-del text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">Отменить заказ</button>` : ''}
         </div>`;
 
@@ -2382,7 +2510,7 @@ create policy "allow_all_orders" on public.orders
              </div>`
           : (employerRole
               ? `<div class="flex flex-col sm:flex-row items-center justify-between gap-2.5 panel border rounded-2xl p-3">
-                   <span class="text-xs muted">В работе у: <strong>${escapeHtml(o.taken_by_name || 'сотрудника')}</strong></span>
+                   <span class="text-xs muted">В работе у: <strong>${escapeHtml(o.taken_by_name || 'исполнителя')}</strong></span>
                    <button type="button" ${disAttr} onclick="reclaimOrder('${o.id}')" class="w-full sm:w-auto px-5 py-2.5 rounded-xl border btn-del text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">
                      ${spinHtml}<span>Отнять заказ</span>
                    </button>
@@ -2399,7 +2527,7 @@ create policy "allow_all_orders" on public.orders
       const splitBlockHtml = employerRole
         ? `<div class="panel border rounded-2xl p-4 grid grid-cols-2 gap-3 text-xs">
              <div>
-               <div class="muted mb-0.5">Сотруднику (${executorPercent}%)</div>
+               <div class="muted mb-0.5">Исполнителю (${executorPercent}%)</div>
                <div class="text-sm font-bold text-exec">${eShare.toLocaleString()} ₽</div>
              </div>
              <div>
@@ -2457,6 +2585,10 @@ create policy "allow_all_orders" on public.orders
       const curYear = now.getFullYear();
 
       for (const o of orders) {
+        // Если заказ открыт и назначен конкретному исполнителю, другие исполнители его не видят
+        if (!employerRole && o.status === 'open' && o.assigned_to_id && String(o.assigned_to_id) !== String(currentUser?.id)) {
+          continue;
+        }
         const amt = Number(o.amount) || 0;
         const eShare = Math.round(amt * executorPercent / 100);
         const fShare = amt - eShare;
@@ -2530,13 +2662,20 @@ create policy "allow_all_orders" on public.orders
         const disAttr = isBusy ? 'disabled' : '';
         const padCls = isRow ? 'px-3 py-1.5' : 'w-full py-2';
 
-        let cardExtra = '';
-        let badge = `<span class="text-[11px] px-2 py-0.5 rounded-full badge-open font-semibold">Свободен</span>`;
+        const isAssignedToMe = o.status === 'open' && o.assigned_to_id && String(o.assigned_to_id) === String(currentUser?.id);
+        const isAssignedToSomeone = o.status === 'open' && Boolean(o.assigned_to_id);
+        let cardExtra = isAssignedToSomeone ? 'order-card-taken' : '';
+        let badge = isAssignedToMe
+          ? `<span class="text-[11px] px-2 py-0.5 rounded-full badge-taken font-semibold">Назначен вам</span>`
+          : (isAssignedToSomeone
+              ? `<span class="text-[11px] px-2 py-0.5 rounded-full badge-taken font-semibold truncate max-w-full">Назначен: ${escapeHtml(o.assigned_to_name || '')}</span>`
+              : `<span class="text-[11px] px-2 py-0.5 rounded-full badge-open font-semibold">Свободен</span>`);
         let actionBtn = `
           <div class="flex ${isRow ? 'items-center gap-1.5' : 'flex-col gap-1.5'}">
             <button type="button" ${disAttr} onclick="event.stopPropagation(); takeOrder('${o.id}')" class="${padCls} rounded-xl border btn-accent text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1.5">
               ${spinHtml}<span>${isBusy ? 'Ждите...' : 'Взять'}</span>
             </button>
+            ${isAssignedToMe ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); declineAssignedOrder('${o.id}')" class="${isRow ? 'px-2.5 py-1.5' : 'w-full py-1.5'} rounded-xl border panel text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1">Отклонить</button>` : ''}
             ${employerRole ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); cancelOpenOrder('${o.id}')" class="${isRow ? 'px-2.5 py-1.5' : 'w-full py-1.5'} rounded-xl border btn-del text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1">Отменить</button>` : ''}
           </div>`;
 
@@ -2571,7 +2710,7 @@ create policy "allow_all_orders" on public.orders
         const splitHtml = showSplit
           ? (employerRole
               ? `<div class="text-[11px] panel rounded-lg px-2.5 py-1.5 border flex justify-between gap-1">
-                   <span>Сотр.: <strong class="text-exec">${eShare.toLocaleString()} ₽</strong></span>
+                   <span>Исп.: <strong class="text-exec">${eShare.toLocaleString()} ₽</strong></span>
                    <span>Раб.: <strong class="text-founder">${fShare.toLocaleString()} ₽</strong></span>
                  </div>`
               : `<div class="text-[11px] panel rounded-lg px-2.5 py-1.5 border flex justify-between gap-1">
@@ -2620,15 +2759,16 @@ create policy "allow_all_orders" on public.orders
     }
 
     function switchSettingsTab(tab) {
-      if (tab === 'sql') tab = 'view';
-      const panes = { view: 'settingsViewPane', team: 'settingsTeamPane', stats: 'settingsStatsPane', conn: 'settingsConnPane' };
-      const tabs = { view: 'sTabView', team: 'sTabTeam', stats: 'sTabStats', conn: 'sTabConn' };
+      if (tab === 'sql' || tab === 'conn') tab = 'view';
+      const panes = { view: 'settingsViewPane', team: 'settingsTeamPane', stats: 'settingsStatsPane' };
+      const tabs = { view: 'sTabView', team: 'sTabTeam', stats: 'sTabStats' };
       for (const [k, id] of Object.entries(panes)) {
-        document.getElementById(id).classList.toggle('hidden', k !== tab);
+        const paneEl = document.getElementById(id);
+        if (paneEl) paneEl.classList.toggle('hidden', k !== tab);
       }
       for (const [k, id] of Object.entries(tabs)) {
         const el = document.getElementById(id);
-        if (!el.classList.contains('hidden')) {
+        if (el && !el.classList.contains('hidden')) {
           el.className = 'flex-1 py-1.5 px-2.5 rounded-lg cursor-pointer text-center ' +
             (k === tab ? 'font-semibold page-bg border' : 'font-medium muted');
         }
@@ -2641,7 +2781,7 @@ create policy "allow_all_orders" on public.orders
       if (url && key) {
         safeSetStorage('sb_url', url);
         safeSetStorage('sb_key', key);
-        closeModal('settingsModal');
+        closeModal('devSettingsModal');
         initSupabase();
       }
     }
@@ -2656,7 +2796,7 @@ create policy "allow_all_orders" on public.orders
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        ['orderDetailModal', 'createModal', 'settingsModal'].forEach(id => {
+        ['orderDetailModal', 'createModal', 'settingsModal', 'devSettingsModal'].forEach(id => {
           const el = document.getElementById(id);
           if (el && !el.classList.contains('hidden')) closeModal(id);
         });
@@ -2688,6 +2828,82 @@ create policy "allow_all_orders" on public.orders
         }
       }
     });
+
+    function openDevSettingsModal() {
+      clearModalTimer('devSettingsModal');
+      const dm = document.getElementById('devSettingsModal');
+      if (!dm) return;
+      dm.classList.remove('hidden');
+      dm.classList.add('flex');
+      requestAnimationFrame(() => dm.classList.add('m3-modal-open'));
+    }
+
+    (function initDevGesture() {
+      const titleEl = document.getElementById('appHeaderTitle');
+      if (!titleEl) return;
+      let tapCount = 0;
+      let tapResetTimer = null;
+      let holdTimer = null;
+
+      function resetGesture() {
+        tapCount = 0;
+        if (tapResetTimer) {
+          clearTimeout(tapResetTimer);
+          tapResetTimer = null;
+        }
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+      }
+
+      titleEl.addEventListener('pointerdown', (e) => {
+        if (tapResetTimer) {
+          clearTimeout(tapResetTimer);
+          tapResetTimer = null;
+        }
+        if (tapCount === 5) {
+          // 6-е нажатие: запускаем удержание на 5 секунд
+          if (holdTimer) clearTimeout(holdTimer);
+          holdTimer = setTimeout(() => {
+            resetGesture();
+            openDevSettingsModal();
+          }, 5000);
+        }
+      });
+
+      function handlePointerEnd() {
+        if (holdTimer) {
+          // Отпустили раньше 5 секунд на 6-м нажатии
+          clearTimeout(holdTimer);
+          holdTimer = null;
+          resetGesture();
+          return;
+        }
+        tapCount += 1;
+        if (tapCount > 5) {
+          resetGesture();
+          return;
+        }
+        tapResetTimer = setTimeout(() => {
+          resetGesture();
+        }, 2000);
+      }
+
+      titleEl.addEventListener('pointerup', handlePointerEnd);
+      titleEl.addEventListener('pointercancel', () => {
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+      });
+      titleEl.addEventListener('pointerleave', () => {
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+      });
+    })();
 
     applyTheme();
     initSupabase();
