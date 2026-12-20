@@ -812,11 +812,11 @@ body.theme-dark .m3-card-anim:hover {
             <div id="statTotal" class="font-bold text-sm mt-0.5">0 ₽</div>
           </div>
           <div class="border rounded-2xl p-3 stat-founder">
-            <div class="text-[11px] opacity-90">Доля B</div>
+            <div class="text-[11px] opacity-90">Доля работодателя</div>
             <div id="statFounder" class="font-bold text-sm mt-0.5">0 ₽</div>
           </div>
           <div class="border rounded-2xl p-3 stat-exec">
-            <div class="text-[11px] opacity-90">Доля A</div>
+            <div class="text-[11px] opacity-90">Доля исполнителя</div>
             <div id="statExecutors" class="font-bold text-sm mt-0.5">0 ₽</div>
           </div>
         </div>
@@ -1014,7 +1014,7 @@ body.theme-dark .m3-card-anim:hover {
       </div>
       <div>
         <label class="block text-xs font-medium muted mb-1">Назначить участника (необязательно)</label>
-        <select id="orderAssignee" class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition cursor-pointer">
+        <select id="orderAssignee" onchange="updateCreatePreview()" class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition cursor-pointer">
           <option value="">В открытый доступ (всем участникам)</option>
         </select>
         <p class="text-[11px] muted mt-1">Если выбрать участника — заказ придёт лично ему (можно взять или отклонить). Если не выбирать — сразу будет в открытом доступе.</p>
@@ -1025,8 +1025,8 @@ body.theme-dark .m3-card-anim:hover {
           class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition">
       </div>
       <div id="createSplitPreview" class="border panel rounded-2xl px-3.5 py-2.5 text-xs flex justify-between">
-        <span>Доля A: <strong class="text-exec">0 ₽</strong></span>
-        <span>Доля B: <strong class="text-founder">0 ₽</strong></span>
+        <span>Доля исполнителя: <strong class="text-exec">0 ₽</strong></span>
+        <span>Доля работодателя: <strong class="text-founder">0 ₽</strong></span>
       </div>
       <div class="flex justify-end gap-2 pt-2">
         <button type="button" onclick="closeModal('createModal')"
@@ -1196,6 +1196,35 @@ let teamMembers=[], clientsDirectory=[];
 let authMode='login', currentTab='active', orders=[], executorPercent=70;
 let selectedOrderId=null, isLoadingData=false, isCreatingOrder=false;
 const busyOrderIds = new Set();
+
+function getShareLabels(order=null,overrideExecutorId=null) {
+  const employerId = order?.employer_id || getWorkspaceEmployerId() || currentProfile?.id || null;
+  const executorId = overrideExecutorId !== undefined && overrideExecutorId !== null
+    ? overrideExecutorId
+    : (order?.taken_by_id || order?.assigned_to_id || null);
+
+  if (employerId && executorId && String(employerId) === String(executorId)) {
+    return {
+      combined: true,
+      bothLabel: 'Доля работодателя-исполнителя',
+      bothShort: 'Работодатель-исполнитель',
+      executorLabel: 'Доля работодателя-исполнителя',
+      employerLabel: 'Доля работодателя-исполнителя',
+      executorShort: 'Работодатель-исполнитель',
+      employerShort: 'Работодатель-исполнитель'
+    };
+  }
+
+  return {
+    combined: false,
+    bothLabel: null,
+    bothShort: null,
+    executorLabel: 'Доля исполнителя',
+    employerLabel: 'Доля работодателя',
+    executorShort: 'Исполнитель',
+    employerShort: 'Работодатель'
+  };
+}
 
 const MODAL_IDS_TOP_FIRST = [
   'photoLightboxModal','photoReportModal','pauseReasonModal','orderDetailModal',
@@ -3193,12 +3222,27 @@ function updateSplitUI() {
 }
 
 function updateCreatePreview() {
-  const amount = Number(document.getElementById('orderAmount').value) || 0;
+  const previewEl = document.getElementById('createSplitPreview');
+  if (!previewEl) return;
+  const amount = Number(document.getElementById('orderAmount')?.value) || 0;
+  const assigneeId = document.getElementById('orderAssignee')?.value || '';
+  const labels = getShareLabels(null,assigneeId || null);
+
+  if (labels.combined) {
+    previewEl.innerHTML = `
+      <span class="w-full flex justify-between">
+        <span>${labels.bothLabel}:</span>
+        <strong class="text-exec">${amount.toLocaleString()} ₽</strong>
+      </span>
+    `;
+    return;
+  }
+
   const execShare = Math.round(amount * executorPercent / 100);
   const founderShare = amount - execShare;
-  document.getElementById('createSplitPreview').innerHTML = `
-    <span>Доля A: <strong class="text-exec">${execShare.toLocaleString()} ₽</strong></span>
-    <span>Доля B: <strong class="text-founder">${founderShare.toLocaleString()} ₽</strong></span>
+  previewEl.innerHTML = `
+    <span>${labels.executorLabel}: <strong class="text-exec">${execShare.toLocaleString()} ₽</strong></span>
+    <span>${labels.employerLabel}: <strong class="text-founder">${founderShare.toLocaleString()} ₽</strong></span>
   `;
 }
 
@@ -3710,6 +3754,7 @@ function renderOrderDetail(o) {
   const amt = Number(o.amount) || 0;
   const eShare = Math.round(amt * executorPercent / 100);
   const fShare = amt - eShare;
+  const labels = getShareLabels(o);
   const isTakenByMe = o.taken_by_id === currentUser?.id;
   const employerRole = isEmployer();
   const allowPause = canPauseOrder(o);
@@ -3793,21 +3838,29 @@ function renderOrderDetail(o) {
     </div>`
     : '';
 
-  const splitBlockHtml = employerRole
-    ? `<div class="panel border rounded-2xl p-4 grid grid-cols-2 gap-3 text-xs">
+  const splitBlockHtml = labels.combined
+    ? `<div class="panel border rounded-2xl p-4 text-xs flex items-center justify-between gap-3">
       <div>
-        <div class="muted mb-0.5">Доля A (${executorPercent}%)</div>
-        <div class="text-sm font-bold text-exec">${eShare.toLocaleString()} ₽</div>
+        <div class="muted mb-0.5">${labels.bothLabel}</div>
+        <div class="text-sm font-bold text-exec">${amt.toLocaleString()} ₽</div>
       </div>
-      <div>
-        <div class="muted mb-0.5">Доля B (${100 - executorPercent}%)</div>
-        <div class="text-sm font-bold text-founder">${fShare.toLocaleString()} ₽</div>
-      </div>
+      <span class="text-xs font-semibold muted">100%</span>
     </div>`
-    : `<div class="panel border rounded-2xl p-4 text-xs">
-      <div class="muted mb-0.5">Доля (${executorPercent}%)</div>
-      <div class="text-base font-bold text-exec">${eShare.toLocaleString()} ₽</div>
-    </div>`;
+    : (employerRole
+      ? `<div class="panel border rounded-2xl p-4 grid grid-cols-2 gap-3 text-xs">
+        <div>
+          <div class="muted mb-0.5">${labels.executorLabel} (${executorPercent}%)</div>
+          <div class="text-sm font-bold text-exec">${eShare.toLocaleString()} ₽</div>
+        </div>
+        <div>
+          <div class="muted mb-0.5">${labels.employerLabel} (${100 - executorPercent}%)</div>
+          <div class="text-sm font-bold text-founder">${fShare.toLocaleString()} ₽</div>
+        </div>
+      </div>`
+      : `<div class="panel border rounded-2xl p-4 text-xs">
+        <div class="muted mb-0.5">${labels.executorLabel} (${executorPercent}%)</div>
+        <div class="text-base font-bold text-exec">${eShare.toLocaleString()} ₽</div>
+      </div>`);
 
   const amountHeaderHtml = employerRole
     ? `<span class="text-2xl font-bold">${amt.toLocaleString()} ₽</span>`
@@ -3864,15 +3917,18 @@ function renderOrders(loading=false) {
   for (const o of orders) {
     if (!employerRole && o.status === 'open' && o.assigned_to_id && String(o.assigned_to_id) !== String(currentUser?.id)) continue;
     const amt = Number(o.amount) || 0;
-    const eShare = Math.round(amt * executorPercent / 100);
-    const fShare = amt - eShare;
+    const labels = getShareLabels(o);
+    const eShare = labels.combined ? amt : Math.round(amt * executorPercent / 100);
+    const fShare = labels.combined ? 0 : (amt - eShare);
 
     if (o.status === 'completed' || o.status === 'cancelled') {
       if (o.status === 'completed') {
         totalSum += amt;
         founderSum += fShare;
         execSum += eShare;
-        const name = o.taken_by_name || 'Неизвестно';
+        const name = labels.combined
+          ? `${o.taken_by_name || getUserDisplayName()} (${labels.bothShort})`
+          : (o.taken_by_name || 'Неизвестно');
         byExecutor[name] = (byExecutor[name] || 0) + eShare;
 
         if (o.taken_by_id === currentUser?.id) {
@@ -3927,8 +3983,9 @@ function renderOrders(loading=false) {
     if (shouldEnter) animatedCardSignatures.add(cardSig);
     const enterCls = shouldEnter ? 'm3-card-enter' : '';
     const amt = Number(o.amount) || 0;
-    const eShare = Math.round(amt * executorPercent / 100);
-    const fShare = amt - eShare;
+    const labels = getShareLabels(o);
+    const eShare = labels.combined ? amt : Math.round(amt * executorPercent / 100);
+    const fShare = labels.combined ? 0 : (amt - eShare);
     const isTakenByMe = o.taken_by_id === currentUser?.id;
     const allowResume = canResumeOrder(o);
     const photos = getOrderPhotos(o);
@@ -4011,15 +4068,20 @@ function renderOrders(loading=false) {
       : '';
 
     const splitHtml = showSplit
-      ? (employerRole
+      ? (labels.combined
         ? `<div class="text-[11px] panel rounded-xl px-2.5 py-1.5 border flex justify-between gap-1">
-          <span>A: <strong class="text-exec">${eShare.toLocaleString()} ₽</strong></span>
-          <span>B: <strong class="text-founder">${fShare.toLocaleString()} ₽</strong></span>
+          <span class="muted truncate">${labels.bothShort}:</span>
+          <strong class="text-exec whitespace-nowrap">${amt.toLocaleString()} ₽</strong>
         </div>`
-        : `<div class="text-[11px] panel rounded-xl px-2.5 py-1.5 border flex justify-between gap-1">
-          <span class="muted">Доля (${executorPercent}%):</span>
-          <strong class="text-exec">${eShare.toLocaleString()} ₽</strong>
-        </div>`)
+        : (employerRole
+          ? `<div class="text-[11px] panel rounded-xl px-2.5 py-1.5 border flex justify-between gap-1">
+            <span class="truncate">${labels.executorShort}: <strong class="text-exec">${eShare.toLocaleString()} ₽</strong></span>
+            <span class="truncate">${labels.employerShort}: <strong class="text-founder">${fShare.toLocaleString()} ₽</strong></span>
+          </div>`
+          : `<div class="text-[11px] panel rounded-xl px-2.5 py-1.5 border flex justify-between gap-1">
+            <span class="muted truncate">${labels.executorShort} (${executorPercent}%):</span>
+            <strong class="text-exec whitespace-nowrap">${eShare.toLocaleString()} ₽</strong>
+          </div>`))
       : '';
 
     const priceLabel = employerRole ? `${amt.toLocaleString()} ₽` : `${eShare.toLocaleString()} ₽`;
