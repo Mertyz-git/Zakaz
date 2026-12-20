@@ -250,6 +250,9 @@
       animation: spinSlow 0.7s linear infinite;
       vertical-align: middle;
     }
+    .spinner.hidden {
+      display: none !important;
+    }
     .spinner-lg {
       width: 24px;
       height: 24px;
@@ -1791,7 +1794,19 @@ create policy "allow_all_orders" on public.orders
       const role = document.getElementById('authIsEmployer').checked ? 'employer' : 'employee';
 
       setAuthSubmitting(true);
+      const authGuard = setTimeout(() => {
+        if (isAuthSubmitting) {
+          setAuthSubmitting(false);
+          errEl.textContent = 'Превышено время ожидания ответа сервера. Проверьте интернет или блокировщики запросов.';
+          errEl.classList.remove('hidden');
+        }
+      }, 10000);
+
       try {
+        if (!sb || !sb.auth) {
+          throw new Error('Supabase не инициализирован. Проверьте подключение к сети и откройте страницу в браузере.');
+        }
+
         let res;
         if (authMode === 'register') {
           res = await sb.auth.signUp({
@@ -1808,11 +1823,18 @@ create policy "allow_all_orders" on public.orders
           errEl.classList.remove('hidden');
         } else {
           safeSetStorage('orders_last_active', String(Date.now()));
+          if (res.data?.user) {
+            currentUser = res.data.user;
+            await ensureCurrentProfile();
+            saveCachedSession(res.data.session || { user: currentUser });
+            renderAuthState();
+          }
         }
       } catch (err) {
         errEl.textContent = localizeAuthError(err?.message || err);
         errEl.classList.remove('hidden');
       } finally {
+        clearTimeout(authGuard);
         setAuthSubmitting(false);
       }
     }
@@ -1895,10 +1917,17 @@ create policy "allow_all_orders" on public.orders
       const { skipProfileCheck = false, silent = false } = options;
       if (isLoadingData) return;
       isLoadingData = true;
-      if (!silent) {
+      if (!silent && orders.length) {
         setGlobalLoading(true);
-        if (!orders.length) renderOrders(true);
       }
+
+      const loadingGuard = setTimeout(() => {
+        if (isLoadingData) {
+          isLoadingData = false;
+          setGlobalLoading(false);
+          if (!orders.length) renderOrders(false);
+        }
+      }, 8000);
 
       try {
         if (!skipProfileCheck) {
@@ -1962,6 +1991,7 @@ create policy "allow_all_orders" on public.orders
           else closeModal('orderDetailModal');
         }
       } finally {
+        clearTimeout(loadingGuard);
         isLoadingData = false;
         setGlobalLoading(false);
       }
