@@ -753,9 +753,11 @@ body.theme-dark .m3-card-anim:hover {
 <div id="clientsFullScreen" class="fixed inset-0 z-50 hidden flex-col page-bg" style="overscroll-behavior: contain;">
   <div class="shrink-0 border-b page-bg">
     <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center gap-3">
-      <button type="button" onclick="closeClientsFullScreen()" aria-label="Назад"
-        class="px-3.5 py-2 rounded-full border panel text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0">
-        <span>&larr; Назад</span>
+      <button type="button" onclick="closeClientsFullScreen()" aria-label="Назад" title="Назад"
+        class="w-10 h-10 rounded-full border panel flex items-center justify-center transition cursor-pointer shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
       </button>
       <h2 class="font-bold text-lg tracking-tight truncate">Заказчики</h2>
     </div>
@@ -791,9 +793,11 @@ body.theme-dark .m3-card-anim:hover {
 <div id="financeFullScreen" class="fixed inset-0 z-50 hidden flex-col page-bg" style="overscroll-behavior: contain;">
   <div class="shrink-0 border-b page-bg">
     <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center gap-3">
-      <button type="button" onclick="closeFinanceFullScreen()" aria-label="Назад"
-        class="px-3.5 py-2 rounded-full border panel text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0">
-        <span>&larr; Назад</span>
+      <button type="button" onclick="closeFinanceFullScreen()" aria-label="Назад" title="Назад"
+        class="w-10 h-10 rounded-full border panel flex items-center justify-center transition cursor-pointer shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
       </button>
       <h2 class="font-bold text-lg tracking-tight truncate">Финансы</h2>
     </div>
@@ -1120,16 +1124,16 @@ body.theme-dark .m3-card-anim:hover {
           </div>
         </div>
 
-        <div id="changePasswordBlock" class="hidden border rounded-2xl panel p-4 space-y-2.5">
+        <div id="changePasswordBlock" class="hidden border rounded-2xl panel p-4 space-y-2.5 min-w-0 overflow-hidden">
           <div class="font-semibold text-xs">Сменить пароль</div>
-          <form onsubmit="changePassword(event)" class="flex gap-2">
+          <form onsubmit="changePassword(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0">
             <input id="newPasswordInput" type="password" minlength="6" required placeholder="Новый пароль (мин. 6 символов)"
-              class="flex-1 px-3 py-2 rounded-xl border input-field text-xs outline-none">
-            <button type="submit" class="px-3.5 py-2 border btn-accent text-xs font-medium cursor-pointer whitespace-nowrap">
+              class="w-full sm:flex-1 min-w-0 px-3 py-2 rounded-xl border input-field text-xs outline-none">
+            <button type="submit" class="w-full sm:w-auto px-3.5 py-2 border btn-accent text-xs font-medium cursor-pointer whitespace-nowrap shrink-0">
               Сохранить
             </button>
           </form>
-          <div id="passwordMsg" class="text-[11px] hidden"></div>
+          <div id="passwordMsg" class="text-[11px] hidden break-any"></div>
         </div>
 
         <div class="border rounded-2xl panel p-4 flex items-center justify-between gap-2 text-xs">
@@ -2782,10 +2786,10 @@ async function changePassword(e) {
   msg.classList.remove('hidden');
   const{ error } = await sb.auth.updateUser({ password: newPassword });
   if (error) {
-    msg.className = 'text-[11px] text-red-500';
+    msg.className = 'text-[11px] text-red-500 break-any';
     msg.textContent = localizeAuthError(error.message);
   } else {
-    msg.className = 'text-[11px] text-emerald-500';
+    msg.className = 'text-[11px] text-emerald-500 break-any';
     msg.textContent = 'Пароль успешно изменён';
     document.getElementById('newPasswordInput').value = '';
   }
