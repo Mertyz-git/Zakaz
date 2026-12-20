@@ -1,1362 +1,684 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" id="themeColorMeta" content="#f8f9ff">
-<meta name="color-scheme" content="light">
-<title>Мой заказ</title>
-
-<!-- модалка настроек подключения -->
-<div id="devSettingsModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closeModal('devSettingsModal')">
-  <div class="surface rounded-2xl max-w-lg w-full border flex flex-col max-h-[90dvh] overflow-hidden" onclick="event.stopPropagation()">
-    <div class="shrink-0 flex justify-between items-center border-b px-6 pt-5 pb-3" style="border-color: var(--border);">
-      <div>
-        <h3 class="font-bold text-lg">Параметры подключения</h3>
-        <p class="text-[11px] muted">Конфигурация Supabase</p>
-      </div>
-      <button type="button" onclick="closeModal('devSettingsModal')" class="w-8 h-8 rounded-lg border panel flex items-center justify-center text-xl cursor-pointer shrink-0">&times;</button>
-    </div>
-
-    <div id="settingsConnPane" class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-3" style="overscroll-behavior: contain;">
-      <div id="connStatus" class="text-xs muted flex items-center gap-1.5">
-        <span class="w-2 h-2 rounded-full bg-slate-400"></span> Подключение...
-      </div>
-      <div>
-        <label class="block text-xs font-medium muted mb-1">Project URL</label>
-        <input id="cfgUrl" type="url" class="w-full px-3 py-2 rounded-xl border input-field text-sm font-mono outline-none">
-      </div>
-      <div>
-        <label class="block text-xs font-medium muted mb-1">Anon / Publishable Key</label>
-        <input id="cfgKey" type="text" class="w-full px-3 py-2 rounded-xl border input-field text-sm font-mono outline-none">
-      </div>
-      <div class="flex flex-wrap justify-between gap-2 pt-2">
-        <button type="button" onclick="resetSettingsToDefault()"
-          class="px-3 py-2 text-xs rounded-xl border panel cursor-pointer">
-          Сбросить по умолчанию
-        </button>
-        <button type="button" onclick="saveSettings()"
-          class="px-4 py-2 text-sm rounded-xl border btn-accent font-medium cursor-pointer">
-          Сохранить
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script>
-window.tailwind = window.tailwind || {};
-window.tailwind.config = { darkMode: 'class' };
-</script>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-:root {
-  color-scheme: light only;
-  --bg: #f8f9ff;
-  --surface-low: #f2f3fa;
-  --card: #f2f3fa;
-  --panel: #e6e8f2;
-  --surface-high: #dde0ec;
-  --input-bg: #eef0f8;
-  --text: #191b23;
-  --muted: #45464f;
-  --border: #d9dce8;
-  --accent: #4355b9;
-  --accent-text: #ffffff;
-  --accent-border: #4355b9;
-  --tonal-bg: #dee0ff;
-  --tonal-text: #00105c;
-  --shadow: 0 2px 8px rgba(25, 27, 35, 0.05);
-  --badge-open-bg: #d6e4ff;
-  --badge-open-text: #001b3f;
-  --badge-taken-bg: #ffdea5;
-  --badge-taken-text: #271900;
-  --badge-done-bg: #b8f1d4;
-  --badge-done-text: #002113;
-  --badge-paused-bg: #e9ddff;
-  --badge-paused-text: #22005d;
-  --badge-cancelled-bg: #ffdad6;
-  --badge-cancelled-text: #410002;
-  --btn-del-bg: #ffdad6;
-  --btn-del-text: #410002;
-  --btn-del-border: #ffb4ab;
-  --stat-founder-bg: #ffdea5;
-  --stat-founder-border: #e5b869;
-  --stat-founder-text: #271900;
-  --stat-exec-bg: #b8f1d4;
-  --stat-exec-border: #68c99d;
-  --stat-exec-text: #002113;
-  --m3-ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --m3-ease-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
-  --m3-ease-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
-  --m3-from-x: 0px;
-  --m3-from-y: 12px;
-  --m3-from-scale: 0.74;
-}
-
-html:not(.theme-dark),
-body:not(.theme-dark) {
-  color-scheme: light only;
-}
-
-html.theme-dark,
-body.theme-dark {
-  color-scheme: dark only;
-  --bg: #11131a;
-  --surface-low: #191c24;
-  --card: #191c24;
-  --panel: #232732;
-  --surface-high: #2d3240;
-  --input-bg: #14171f;
-  --text: #e2e2eb;
-  --muted: #c4c5d0;
-  --border: #2e3342;
-  --accent: #b8c3ff;
-  --accent-text: #172778;
-  --accent-border: #b8c3ff;
-  --tonal-bg: #2a398f;
-  --tonal-text: #dee0ff;
-  --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-  --badge-open-bg: #1b365d;
-  --badge-open-text: #d6e4ff;
-  --badge-taken-bg: #462d00;
-  --badge-taken-text: #ffdea5;
-  --badge-done-bg: #003824;
-  --badge-done-text: #b8f1d4;
-  --badge-paused-bg: #3a1d71;
-  --badge-paused-text: #e9ddff;
-  --badge-cancelled-bg: #5c1112;
-  --badge-cancelled-text: #ffdad6;
-  --btn-del-bg: #5c1112;
-  --btn-del-text: #ffdad6;
-  --btn-del-border: #93000a;
-  --stat-founder-bg: #462d00;
-  --stat-founder-border: #7a5200;
-  --stat-founder-text: #ffdea5;
-  --stat-exec-bg: #003824;
-  --stat-exec-border: #006c47;
-  --stat-exec-text: #b8f1d4;
-}
-
-html, body {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background-color: var(--bg);
-  color: var(--text);
-  margin: 0;
-  padding: 0;
-  min-height: 100%;
-  touch-action: manipulation;
-  letter-spacing: 0.01em;
-  overflow-x: hidden;
-  overscroll-behavior-y: none;
-  max-width: 100vw;
-  -webkit-text-size-adjust: 100%;
-}
-
-html.no-pull-refresh,
-body.no-pull-refresh {
-  overscroll-behavior: none !important;
-  overscroll-behavior-y: none !important;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-.surface {
-  background-color: var(--card);
-  border-color: var(--border);
-  color: var(--text);
-  box-shadow: var(--shadow);
-  border-radius: 24px !important;
-  border-width: 1px;
-}
-
-.panel {
-  background-color: var(--panel);
-  border-color: var(--border);
-  color: var(--text);
-  border-radius: 20px !important;
-  border-width: 1px;
-}
-
-.input-field {
-  background-color: var(--input-bg);
-  border-color: var(--border);
-  color: var(--text);
-  border-radius: 16px !important;
-}
-
-.input-field::placeholder {
-  color: var(--muted);
-  opacity: 0.75;
-}
-
-.input-field:focus {
-  border-color: var(--accent);
-}
-
-.page-bg {
-  background-color: var(--bg);
-  color: var(--text);
-  border-color: var(--border);
-}
-
-.muted {
-  color: var(--muted);
-}
-
-.btn-accent {
-  background-color: var(--accent);
-  color: var(--accent-text);
-  border-color: var(--accent-border);
-  border-radius: 9999px !important;
-}
-
-.btn-accent:hover {
-  filter: brightness(1.06);
-}
-
-.btn-tonal {
-  background-color: var(--tonal-bg);
-  color: var(--tonal-text);
-  border-color: transparent;
-  border-radius: 9999px !important;
-}
-
-.btn-tonal:hover {
-  filter: brightness(0.97);
-}
-
-html.theme-dark .btn-tonal:hover,
-body.theme-dark .btn-tonal:hover {
-  filter: brightness(1.08);
-}
-
-.badge-open {
-  background-color: var(--badge-open-bg);
-  color: var(--badge-open-text);
-  border-radius: 9999px !important;
-  padding-left: 0.65rem !important;
-  padding-right: 0.65rem !important;
-}
-
-.badge-taken {
-  background-color: var(--badge-taken-bg);
-  color: var(--badge-taken-text);
-  border-radius: 9999px !important;
-  padding-left: 0.65rem !important;
-  padding-right: 0.65rem !important;
-}
-
-.badge-done {
-  background-color: var(--badge-done-bg);
-  color: var(--badge-done-text);
-  border-radius: 9999px !important;
-  padding-left: 0.65rem !important;
-  padding-right: 0.65rem !important;
-}
-
-.badge-paused {
-  background-color: var(--badge-paused-bg);
-  color: var(--badge-paused-text);
-  border-radius: 9999px !important;
-  padding-left: 0.65rem !important;
-  padding-right: 0.65rem !important;
-}
-
-.badge-cancelled {
-  background-color: var(--badge-cancelled-bg);
-  color: var(--badge-cancelled-text);
-  border-radius: 9999px !important;
-  padding-left: 0.65rem !important;
-  padding-right: 0.65rem !important;
-}
-
-.btn-del {
-  background-color: var(--btn-del-bg);
-  color: var(--btn-del-text);
-  border-color: var(--btn-del-border);
-  border-radius: 9999px !important;
-}
-
-.btn-del:hover {
-  filter: brightness(1.06);
-}
-
-button:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
-.stat-founder {
-  background-color: var(--stat-founder-bg);
-  border-color: var(--stat-founder-border);
-  color: var(--stat-founder-text);
-}
-
-.stat-exec {
-  background-color: var(--stat-exec-bg);
-  border-color: var(--stat-exec-border);
-  color: var(--stat-exec-text);
-}
-
-.order-card-taken {
-  border-color: #d99b26;
-}
-
-.text-exec {
-  color: #006c47;
-}
-html.theme-dark .text-exec,
-body.theme-dark .text-exec {
-  color: #68d9a6;
-}
-
-.text-founder {
-  color: #7c4d00;
-}
-html.theme-dark .text-founder,
-body.theme-dark .text-founder {
-  color: #ffca66;
-}
-
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.hidden {
-  display: none !important;
-}
-
-@keyframes spinSlow {
-  to { transform: rotate(360deg); }
-}
-.spinner {
-  width: 15px;
-  height: 15px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 9999px;
-  display: inline-block;
-  animation: spinSlow 0.7s linear infinite;
-  vertical-align: middle;
-}
-.spinner-lg {
-  width: 24px;
-  height: 24px;
-  border-width: 2.5px;
-}
-
-.break-any {
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-@media (max-width: 480px) {
-  main {
-    padding-left: 0.75rem !important;
-    padding-right: 0.75rem !important;
-    padding-top: 1rem !important;
-    padding-bottom: 1.5rem !important;
-  }
-  .surface, .panel {
-    border-radius: 20px !important;
-  }
-  #orderDetailModal > div,
-  #createModal > div,
-  #settingsModal > div,
-  #devSettingsModal > div,
-  #photoReportModal > div,
-  #pauseReasonModal > div {
-    max-height: 94dvh !important;
-  }
-}
-
-#settingsTabBar {
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-#settingsTabBar::-webkit-scrollbar {
-  display: none;
-}
-#settingsTabBar > button {
-  white-space: nowrap;
-  min-width: fit-content;
-}
-
-@media (min-width: 420px) {
-  .xs\:grid-cols-2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
-}
-
-button:disabled, .btn-disabled {
-  opacity: 0.6;
-  cursor: not-allowed !important;
-  pointer-events: none;
-}
-
-input[type="range"].m3-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 28px;
-  background: transparent;
-  cursor: pointer;
-  margin: 4px 0;
-  padding: 0;
-  border: none;
-  outline: none;
-}
-
-input[type="range"].m3-slider:focus {
-  outline: none;
-}
-
-input[type="range"].m3-slider::-webkit-slider-runnable-track {
-  height: 10px;
-  border-radius: 9999px;
-  background: linear-gradient(
-    to right,
-    var(--accent) 0%,
-    var(--accent) var(--m3-progress, 70%),
-    var(--border) var(--m3-progress, 70%),
-    var(--border) 100%
-  );
-  transition: background 0.12s ease;
-}
-
-input[type="range"].m3-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 9999px;
-  background: var(--accent);
-  border: 3px solid var(--card);
-  box-shadow: 0 2px 6px rgba(0,0,0,0.22);
-  margin-top: -6px;
-  transition: transform 0.15s var(--m3-ease-standard), box-shadow 0.15s ease;
-}
-
-input[type="range"].m3-slider:hover::-webkit-slider-thumb {
-  transform: scale(1.08);
-}
-
-input[type="range"].m3-slider:active::-webkit-slider-thumb {
-  transform: scale(1.14);
-}
-
-input[type="range"].m3-slider::-moz-range-track {
-  height: 10px;
-  border-radius: 9999px;
-  background: var(--border);
-  border: none;
-}
-
-input[type="range"].m3-slider::-moz-range-progress {
-  height: 10px;
-  border-radius: 9999px;
-  background: var(--accent);
-}
-
-input[type="range"].m3-slider::-moz-range-thumb {
-  width: 22px;
-  height: 22px;
-  border-radius: 9999px;
-  background: var(--accent);
-  border: 3px solid var(--card);
-  box-shadow: 0 2px 6px rgba(0,0,0,0.22);
-  transition: transform 0.15s var(--m3-ease-standard);
-}
-
-.m3-action-pill {
-  border-radius: 9999px !important;
-}
-
-@keyframes m3CardEnter {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.m3-card-anim {
-  transition: transform 200ms var(--m3-ease-standard), box-shadow 200ms var(--m3-ease-standard), border-color 180ms var(--m3-ease-standard);
-}
-
-.m3-card-enter {
-  animation: m3CardEnter 260ms var(--m3-ease-decel) both;
-}
-
-.m3-card-anim:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(25,27,35,0.08);
-}
-
-html.theme-dark .m3-card-anim:hover,
-body.theme-dark .m3-card-anim:hover {
-  box-shadow: 0 10px 24px rgba(0,0,0,0.4);
-}
-
-.m3-card-anim:active {
-  transform: scale(0.988);
-  transition-duration: 80ms;
-}
-
-#orderDetailModal,
-#createModal,
-#settingsModal,
-#devSettingsModal,
-#photoReportModal,
-#photoLightboxModal,
-#pauseReasonModal,
-#clientsFullScreen,
-#financeFullScreen {
-  opacity: 0;
-  transition: opacity 220ms var(--m3-ease-standard);
-}
-
-#orderDetailModal.m3-modal-open,
-#createModal.m3-modal-open,
-#settingsModal.m3-modal-open,
-#devSettingsModal.m3-modal-open,
-#photoReportModal.m3-modal-open,
-#photoLightboxModal.m3-modal-open,
-#pauseReasonModal.m3-modal-open,
-#clientsFullScreen.m3-modal-open,
-#financeFullScreen.m3-modal-open {
-  opacity: 1;
-}
-
-#createModal > div,
-#settingsModal > div,
-#devSettingsModal > div,
-#photoReportModal > div,
-#photoLightboxModal > div,
-#pauseReasonModal > div {
-  opacity: 0;
-  transform: translateY(12px) scale(0.95);
-  transition: transform 260ms var(--m3-ease-decel), opacity 190ms var(--m3-ease-decel);
-}
-
-#createModal.m3-modal-open > div,
-#settingsModal.m3-modal-open > div,
-#devSettingsModal.m3-modal-open > div,
-#photoReportModal.m3-modal-open > div,
-#photoLightboxModal.m3-modal-open > div,
-#pauseReasonModal.m3-modal-open > div {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
-
-#createModal:not(.m3-modal-open) > div,
-#settingsModal:not(.m3-modal-open) > div,
-#devSettingsModal:not(.m3-modal-open) > div,
-#photoReportModal:not(.m3-modal-open) > div,
-#photoLightboxModal:not(.m3-modal-open) > div,
-#pauseReasonModal:not(.m3-modal-open) > div {
-  opacity: 0;
-  transform: translateY(8px) scale(0.96);
-  transition: transform 190ms var(--m3-ease-accel), opacity 170ms var(--m3-ease-accel);
-}
-
-#orderDetailModal > div {
-  opacity: 0;
-  transform: translate3d(var(--m3-from-x, 0px), var(--m3-from-y, 12px), 0) scale(var(--m3-from-scale, 0.74));
-  transition: transform 320ms var(--m3-ease-decel), opacity 180ms var(--m3-ease-decel);
-}
-
-#orderDetailModal.m3-modal-open > div {
-  opacity: 1;
-  transform: translate3d(0px, 0px, 0) scale(1);
-}
-
-#orderDetailModal.m3-modal-closing > div {
-  opacity: 0;
-  transform: translate3d(var(--m3-from-x, 0px), var(--m3-from-y, 8px), 0) scale(var(--m3-from-scale, 0.78));
-  transition: transform 230ms var(--m3-ease-accel), opacity 180ms var(--m3-ease-accel);
-}
-
-.carousel-track {
-  display: flex;
-  overflow-x: auto;
-  overscroll-behavior: contain;
-  scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
-  touch-action: pan-y;
-  scrollbar-width: none;
-}
-.carousel-track::-webkit-scrollbar {
-  display: none;
-}
-.carousel-slide {
-  flex: 0 0 100%;
-  width: 100%;
-  scroll-snap-align: start;
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta id="themeColorMeta" name="theme-color" content="#f8f9ff">
+  <title>Заказы</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f8f9ff;
+      --surface: #ffffff;
+      --panel: #eef1f8;
+      --text: #151822;
+      --muted: #5c6478;
+      --border: #d7dce8;
+      --accent: #4f46e5;
+      --accent-text: #ffffff;
+    }
+
+    html.theme-dark,
+    body.theme-dark {
+      --bg: #11131a;
+      --surface: #181c26;
+      --panel: #202533;
+      --text: #f3f5fc;
+      --muted: #9aa3b8;
+      --border: #2c3345;
+      --accent: #6366f1;
+      --accent-text: #ffffff;
+    }
+
+    html, body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100%;
+    }
+
+    html.no-pull-refresh,
+    body.no-pull-refresh {
+      overscroll-behavior-y: none;
+    }
+
+    .page-bg { background-color: var(--bg); }
+    .surface { background-color: var(--surface); border-color: var(--border); }
+    .panel { background-color: var(--panel); border-color: var(--border); }
+    .muted { color: var(--muted); }
+    .text-exec { color: #059669; }
+    .text-founder { color: #d97706; }
+
+    html.theme-dark .text-exec { color: #34d399; }
+    html.theme-dark .text-founder { color: #fbbf24; }
+
+    .btn-accent {
+      background-color: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      border-radius: 9999px;
+    }
+    .btn-accent:hover { filter: brightness(1.06); }
+
+    .btn-tonal {
+      background-color: var(--panel);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-tonal:hover { filter: brightness(0.97); }
+
+    .btn-del {
+      background-color: rgba(239, 68, 68, 0.12);
+      color: #dc2626;
+      border-color: rgba(239, 68, 68, 0.35);
+      border-radius: 9999px;
+    }
+    html.theme-dark .btn-del { color: #f87171; }
+
+    .badge-open { background: rgba(16, 185, 129, 0.15); color: #059669; }
+    .badge-taken { background: rgba(245, 158, 11, 0.16); color: #d97706; }
+    .badge-paused { background: rgba(99, 102, 241, 0.16); color: #4f46e5; }
+    .badge-done { background: rgba(59, 130, 246, 0.15); color: #2563eb; }
+    .badge-cancelled { background: rgba(239, 68, 68, 0.15); color: #dc2626; }
+
+    html.theme-dark .badge-open { color: #34d399; }
+    html.theme-dark .badge-taken { color: #fbbf24; }
+    html.theme-dark .badge-paused { color: #a5b4fc; }
+    html.theme-dark .badge-done { color: #60a5fa; }
+    html.theme-dark .badge-cancelled { color: #f87171; }
+
+    .order-card-taken { border-color: rgba(245, 158, 11, 0.45); }
+
+    .m3-action-pill { border-radius: 9999px; }
+
+    .m3-modal-dialog {
+      opacity: 0;
+      transform: translate3d(var(--m3-from-x, 0px), calc(var(--m3-from-y, 0px) + 14px), 0) scale(var(--m3-from-scale, 0.94));
+      transition: transform 220ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms ease-out;
+    }
+    .m3-modal-open .m3-modal-dialog {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    .m3-modal-closing .m3-modal-dialog {
+      opacity: 0;
+      transform: translate3d(var(--m3-from-x, 0px), calc(var(--m3-from-y, 0px) + 10px), 0) scale(var(--m3-from-scale, 0.96));
+      transition: transform 180ms cubic-bezier(0.3, 0, 0.8, 0.15), opacity 150ms ease-in;
+    }
+
+    .m3-card-enter {
+      animation: m3CardIn 200ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    @keyframes m3CardIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .carousel-track {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+    }
+    .carousel-track::-webkit-scrollbar { display: none; }
+    .carousel-slide {
+      flex: 0 0 100%;
+      width: 100%;
+      scroll-snap-align: start;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 9999px;
+      display: inline-block;
+      animation: spin360 0.7s linear infinite;
+    }
+    .spinner-lg { width: 22px; height: 22px; border-width: 2.5px; }
+    @keyframes spin360 { to { transform: rotate(360deg); } }
+
+    .break-any { overflow-wrap: anywhere; word-break: break-word; }
+
+    input[type="range"].m3-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--m3-progress, 70%), var(--border) var(--m3-progress, 70%), var(--border) 100%);
+      outline: none;
+    }
+    input[type="range"].m3-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: var(--accent);
+      border: 2px solid var(--surface);
+      cursor: pointer;
+    }
+  </style>
 </head>
-<body class="min-h-screen">
+<body class="page-bg antialiased">
+  <div id="topLoadingBar" class="hidden fixed top-0 left-0 right-0 h-1 z-50" style="background: var(--accent);"></div>
 
-<header class="page-bg border-b sticky top-0 z-30">
-  <div id="topLoadingBar" class="hidden h-0.5 w-full overflow-hidden" style="background: rgba(67,85,185,0.16);">
-    <div class="h-full w-1/3 animate-pulse" style="background: var(--accent);"></div>
-  </div>
-  <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2 sm:gap-3">
-    <div class="flex flex-wrap items-center gap-2 min-w-0">
-      <h1 id="appHeaderTitle" class="font-bold text-base sm:text-xl tracking-tight select-none cursor-default">Мой заказ</h1>
-      <span id="liteModeBadge" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-semibold badge-taken leading-snug break-words">Лайт</span>
-    </div>
-
-    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-      <button id="createOrderHeaderBtn" type="button" onclick="openCreateModal()"
-        class="hidden px-4 py-2 text-xs sm:text-sm font-semibold border btn-accent transition cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5">
-        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-        </svg>
-        <span>Заказ</span>
-      </button>
-
-      <button id="clientsNavBtn" type="button" onclick="openClientsFullScreen()" aria-label="Заказчики" title="Заказчики"
-        class="hidden p-2.5 rounded-full border panel transition cursor-pointer shrink-0">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-        </svg>
-      </button>
-
-      <button id="financeNavBtn" type="button" onclick="openFinanceFullScreen()" aria-label="Финансы" title="Финансы"
-        class="hidden p-2.5 rounded-full border panel transition cursor-pointer shrink-0">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-        </svg>
-      </button>
-
-      <button type="button" onclick="openSettingsModal()" aria-label="Настройки" title="Настройки"
-        class="p-2.5 rounded-full border panel transition cursor-pointer shrink-0">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-      </button>
+  <div id="mobileDiagBanner" class="hidden max-w-5xl mx-auto px-4 pt-3">
+    <div class="surface border rounded-2xl px-4 py-2.5 text-xs flex items-center justify-between gap-3" style="border-color: rgba(239,68,68,0.45);">
+      <span id="mobileDiagText" class="text-red-500 font-medium"></span>
+      <button type="button" onclick="this.parentElement.parentElement.classList.add('hidden')" class="text-xs muted cursor-pointer">Скрыть</button>
     </div>
   </div>
-</header>
 
-<div id="mobileDiagBanner" class="hidden max-w-5xl mx-auto mt-3 px-4">
-  <div class="border rounded-2xl p-3 text-xs flex items-center justify-between gap-3" style="background: var(--btn-del-bg); color: var(--btn-del-text); border-color: var(--btn-del-border);">
-    <span id="mobileDiagText">Не удалось загрузить данные или скрипты на устройстве.</span>
-    <button type="button" onclick="allowNextReload(); location.reload()" class="px-3 py-1 rounded-full border page-bg text-xs font-semibold cursor-pointer shrink-0">Обновить</button>
-  </div>
-</div>
-
-<main class="max-w-5xl mx-auto px-4 py-8">
-
-  <section id="authSection" class="max-w-sm mx-auto rounded-2xl border surface p-6 space-y-5 hidden">
-    <div class="text-center space-y-1">
-      <h2 id="authHeading" class="text-lg font-bold">Вход в аккаунт</h2>
-      <p id="authSubheading" class="text-xs muted">Войдите, чтобы работать с заказами</p>
-    </div>
-
-    <div class="grid grid-cols-2 gap-1 p-1 rounded-full border panel">
-      <button id="tabLogin" type="button" onclick="switchAuthTab('login')"
-        class="py-2 text-xs font-semibold rounded-full page-bg border transition cursor-pointer">Вход</button>
-      <button id="tabRegister" type="button" onclick="switchAuthTab('register')"
-        class="py-2 text-xs font-medium rounded-full muted transition cursor-pointer">Регистрация</button>
-    </div>
-
-    <form id="authForm" onsubmit="handleAuth(event)" class="space-y-3.5">
-      <div id="nameField" class="hidden">
-        <label class="block text-xs font-medium muted mb-1">Ваше имя</label>
-        <input id="authName" type="text" placeholder="Например, Иван"
-          class="w-full px-3.5 py-2.5 rounded-xl border input-field text-sm outline-none transition">
-      </div>
-      <div>
-        <label class="block text-xs font-medium muted mb-1">Email</label>
-        <input id="authEmail" type="email" required placeholder="mail@example.com"
-          class="w-full px-3.5 py-2.5 rounded-xl border input-field text-sm outline-none transition">
-      </div>
-      <div>
-        <label class="block text-xs font-medium muted mb-1">Пароль</label>
-        <input id="authPassword" type="password" required minlength="6" placeholder="Минимум 6 символов"
-          class="w-full px-3.5 py-2.5 rounded-xl border input-field text-sm outline-none transition">
+  <header class="sticky top-0 z-30 page-bg/95 backdrop-blur border-b" style="border-color: var(--border);">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img id="appBrandLogo" src="Без названия49_20261220122517(1).png" alt="Логотип" class="w-8 h-8 rounded-xl object-contain shrink-0">
+        <h1 id="appHeaderTitle" class="text-lg font-bold tracking-tight truncate select-none">Заказы</h1>
+        <span id="appModeBadge" class="hidden text-[11px] px-2.5 py-0.5 rounded-full badge-paused font-semibold shrink-0">Лайт</span>
       </div>
 
-      <label id="employerCheckboxWrap" class="hidden flex items-center gap-2.5 p-3 rounded-2xl border panel cursor-pointer select-none">
-        <input id="authIsEmployer" type="checkbox" class="w-4 h-4 rounded cursor-pointer" style="accent-color: var(--accent);">
-        <div class="text-xs">
-          <div class="font-semibold">Создание заказов и команды</div>
-          <div class="muted text-[11px]">Отметьте, если аккаунт будет вести заказы и список участников</div>
-        </div>
-      </label>
-
-      <div id="authError" class="text-xs btn-del border rounded-xl px-3 py-2 hidden"></div>
-      <button id="authSubmitBtn" type="submit"
-        class="w-full py-2.5 font-medium text-sm border btn-accent transition cursor-pointer inline-flex items-center justify-center gap-2">
-        <span id="authSubmitSpinner" class="hidden spinner"></span>
-        <span id="authSubmitBtnText">Войти</span>
-      </button>
-
-      <div class="relative py-1 flex items-center justify-center">
-        <div class="border-t w-full" style="border-color: var(--border);"></div>
-        <span class="px-2.5 text-[11px] muted surface rounded-full">или</span>
-        <div class="border-t w-full" style="border-color: var(--border);"></div>
-      </div>
-
-      <button id="googleAuthBtn" type="button" onclick="signInWithGoogle()"
-        class="w-full py-2.5 px-4 font-medium rounded-full text-sm border panel hover:border-indigo-400 transition cursor-pointer inline-flex items-center justify-center gap-2.5">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.5-1.14 2.76-2.4 3.61v3h3.88c2.27-2.09 3.54-5.17 3.54-8.85z"/>
-          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.26v3.09C3.23 21.31 7.31 24 12 24z"/>
-          <path fill="#FBBC05" d="M5.28 14.29c-.24-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.26C.46 8.22 0 10.05 0 12s.46 3.78 1.26 5.38l4.02-3.09z"/>
-          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.23 2.69 1.26 6.62l4.02 3.09c.95-2.85 3.6-4.96 6.72-4.96z"/>
-        </svg>
-        <span id="googleAuthBtnText">Войти через Google</span>
-      </button>
-    </form>
-  </section>
-
-  <section id="unassignedBanner" class="hidden max-w-xl mx-auto rounded-2xl border surface p-6 text-center space-y-2.5">
-    <div class="text-base font-bold">Аккаунт пока не привязан к списку заказов</div>
-    <p class="text-xs muted leading-relaxed">
-      Передайте вашу почту <strong id="unassignedEmail" class="underline"></strong> администратору списка, чтобы он добавил вас.
-      После добавления заказы появятся автоматически.
-    </p>
-  </section>
-
-  <section id="appSection" class="space-y-4 hidden">
-    <div id="liteInfoBanner" class="hidden panel border rounded-2xl px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 min-w-0">
-      <div class="min-w-0 break-words leading-relaxed">
-        <span class="inline-block font-semibold">Лайт</span><span class="inline-block">-версия:</span>
-        лимит до <strong>10</strong> заказов и плановый выход из сессии каждые <strong>15 дней</strong>.
-      </div>
-      <span id="liteOrdersCounter" class="font-semibold whitespace-nowrap shrink-0"></span>
-    </div>
-
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="inline-flex gap-1 p-1 rounded-full border panel">
-        <button id="tabActive" type="button" onclick="switchOrdersTab('active')"
-          class="px-4 py-1.5 rounded-full text-sm font-medium border btn-accent transition cursor-pointer">
-          Активные <span id="activeCount" class="ml-1 opacity-85">0</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="clientsNavBtn" type="button" onclick="openClientsFullScreen()" class="hidden px-3.5 py-2 rounded-full border panel text-xs font-semibold cursor-pointer transition">
+          Заказчики
         </button>
-        <button id="tabCompleted" type="button" onclick="switchOrdersTab('completed')"
-          class="px-4 py-1.5 rounded-full text-sm font-medium muted transition cursor-pointer">
-          Завершённые <span id="completedCount" class="ml-1 opacity-85">0</span>
+        <button id="financeNavBtn" type="button" onclick="openFinanceFullScreen()" class="hidden px-3.5 py-2 rounded-full border panel text-xs font-semibold cursor-pointer transition">
+          Финансы
+        </button>
+        <button id="createOrderHeaderBtn" type="button" onclick="openCreateModal()" class="hidden px-4 py-2 border btn-accent text-xs font-semibold cursor-pointer transition">
+          + Заказ
+        </button>
+        <button type="button" onclick="openSettingsModal()" class="px-3.5 py-2 rounded-full border panel text-xs font-semibold cursor-pointer transition">
+          Настройки
         </button>
       </div>
     </div>
+  </header>
 
-    <div id="ordersList" class="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+  <main class="max-w-5xl mx-auto px-4 py-5 space-y-5">
+    <section id="authSection" class="max-w-md mx-auto surface border rounded-3xl p-6 space-y-5">
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-full panel border">
+        <button id="tabLogin" type="button" onclick="switchAuthTab('login')" class="py-2 text-xs rounded-full transition cursor-pointer font-semibold page-bg border">Вход</button>
+        <button id="tabRegister" type="button" onclick="switchAuthTab('register')" class="py-2 text-xs rounded-full transition cursor-pointer font-medium muted">Регистрация</button>
+      </div>
 
-    <div id="splitColorLegend" class="hidden panel border rounded-2xl px-4 py-2.5 text-xs flex flex-wrap items-center gap-x-5 gap-y-1.5 muted">
-      <span class="inline-flex items-center gap-1.5">
-        <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background-color: var(--stat-exec-border);"></span>
-        <span>Зелёный — доля исполнителя</span>
-      </span>
-      <span class="inline-flex items-center gap-1.5">
-        <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background-color: var(--stat-founder-border);"></span>
-        <span>Жёлтый — доля работодателя</span>
-      </span>
-    </div>
-  </section>
-</main>
+      <div class="space-y-1">
+        <h2 id="authHeading" class="text-xl font-bold">Вход в аккаунт</h2>
+        <p id="authSubheading" class="text-xs muted">Войдите, чтобы работать с заказами</p>
+      </div>
 
-<div id="clientsFullScreen" class="fixed inset-0 z-50 hidden flex-col page-bg" style="overscroll-behavior: contain;">
-  <div class="shrink-0 border-b page-bg">
-    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center gap-3">
-      <button type="button" onclick="closeClientsFullScreen()" aria-label="Назад" title="Назад"
-        class="w-10 h-10 rounded-full border panel flex items-center justify-center transition cursor-pointer shrink-0">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-        </svg>
-      </button>
-      <h2 class="font-bold text-lg tracking-tight truncate">Заказчики</h2>
-    </div>
-  </div>
+      <div id="authError" class="hidden text-xs rounded-2xl px-3.5 py-2.5 border btn-del break-any"></div>
 
-  <div class="flex-1 min-h-0 overflow-y-auto px-4 py-6" style="overscroll-behavior: contain;">
-    <div class="max-w-4xl mx-auto space-y-4">
-      <div id="addClientFormBlock" class="border rounded-2xl panel p-4 space-y-3">
-        <div class="font-semibold text-xs">Добавить заказчика в список</div>
-        <form onsubmit="handleAddClient(event)" class="grid sm:grid-cols-3 gap-2">
-          <input id="clientNameInput" type="text" required placeholder="Имя или компания"
-            class="px-3 py-2 rounded-xl border input-field text-xs outline-none">
-          <input id="clientPhoneInput" type="tel" placeholder="Телефон (необязательно)"
-            class="px-3 py-2 rounded-xl border input-field text-xs outline-none">
-          <button type="submit" class="px-3.5 py-2 border btn-accent text-xs font-semibold cursor-pointer whitespace-nowrap">
-            + Добавить
+      <form onsubmit="handleAuth(event)" class="space-y-3.5">
+        <div id="nameField" class="hidden space-y-1">
+          <label for="authName" class="block text-xs font-medium muted">Имя</label>
+          <input id="authName" type="text" placeholder="Иван Иванов" class="w-full px-3.5 py-2.5 rounded-2xl border panel text-sm outline-none">
+        </div>
+
+        <div class="space-y-1">
+          <label for="authEmail" class="block text-xs font-medium muted">Электронная почта</label>
+          <input id="authEmail" type="email" required placeholder="name@example.com" class="w-full px-3.5 py-2.5 rounded-2xl border panel text-sm outline-none">
+        </div>
+
+        <div class="space-y-1">
+          <label for="authPassword" class="block text-xs font-medium muted">Пароль</label>
+          <input id="authPassword" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-2xl border panel text-sm outline-none">
+        </div>
+
+        <label id="employerCheckboxWrap" class="hidden flex items-center gap-2.5 text-xs cursor-pointer pt-1">
+          <input id="authIsEmployer" type="checkbox" class="rounded">
+          <span>Создать свой список заказов (руководитель / заказчик)</span>
+        </label>
+
+        <button id="authSubmitBtn" type="submit" class="w-full py-3 border btn-accent text-sm font-semibold cursor-pointer transition inline-flex items-center justify-center gap-2">
+          <span id="authSubmitSpinner" class="spinner hidden"></span>
+          <span id="authSubmitBtnText">Войти</span>
+        </button>
+      </form>
+
+      <div class="pt-1">
+        <button id="googleAuthBtn" type="button" onclick="signInWithGoogle()" class="w-full py-2.5 px-4 rounded-full border panel text-xs font-semibold cursor-pointer transition flex items-center justify-center gap-2">
+          <span id="googleAuthBtnText">Войти через Google</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="unassignedBanner" class="hidden max-w-lg mx-auto surface border rounded-3xl p-6 text-center space-y-3">
+      <h2 class="text-lg font-bold">Аккаунт не привязан к списку</h2>
+      <p class="text-xs muted leading-relaxed">
+        Почта <strong id="unassignedEmail" class="text-[var(--text)]"></strong> ещё не добавлена ни в один список заказов. Попросите руководителя добавить вас в настройках команды.
+      </p>
+      <div class="pt-2 flex items-center justify-center gap-2">
+        <button type="button" onclick="loadInitialData()" class="px-4 py-2 border btn-accent text-xs font-semibold cursor-pointer">Обновить статус</button>
+        <button type="button" onclick="logout()" class="px-4 py-2 rounded-full border panel text-xs font-semibold cursor-pointer">Выйти</button>
+      </div>
+    </section>
+
+    <section id="appSection" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex items-center gap-1 p-1 rounded-full panel border">
+          <button id="tabActive" type="button" onclick="switchOrdersTab('active')" class="px-4 py-1.5 rounded-full text-sm font-medium transition cursor-pointer border btn-accent">
+            Активные <span id="activeCount" class="ml-1 text-xs opacity-80">0</span>
           </button>
-        </form>
-        <div id="clientMsg" class="text-xs hidden rounded-xl px-3 py-2 border"></div>
-      </div>
-
-      <div id="liteClientsNotice" class="hidden border rounded-2xl panel p-3.5 text-xs muted break-words">
-        В <span class="inline-block">лайт</span>-версии ручное добавление в справочник отключено — заказчики собираются автоматически из заказов.
-      </div>
-
-      <div class="border rounded-2xl panel p-4 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold">Рейтинг заказчиков (кто чаще заказывает)</span>
-          <span id="regularClientBadgeHint" class="text-[11px] muted"></span>
-        </div>
-        <div id="clientsRatingList" class="text-xs space-y-2 max-h-[60dvh] overflow-y-auto muted"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div id="financeFullScreen" class="fixed inset-0 z-50 hidden flex-col page-bg" style="overscroll-behavior: contain;">
-  <div class="shrink-0 border-b page-bg">
-    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center gap-3">
-      <button type="button" onclick="closeFinanceFullScreen()" aria-label="Назад" title="Назад"
-        class="w-10 h-10 rounded-full border panel flex items-center justify-center transition cursor-pointer shrink-0">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-        </svg>
-      </button>
-      <h2 class="font-bold text-lg tracking-tight truncate">Финансы</h2>
-    </div>
-  </div>
-
-  <div class="flex-1 min-h-0 overflow-y-auto px-4 py-6" style="overscroll-behavior: contain;">
-    <div class="max-w-4xl mx-auto space-y-3">
-      <div id="employerStatsBlock" class="space-y-3 hidden">
-        <div class="grid grid-cols-3 gap-2.5 text-center">
-          <div class="panel border rounded-2xl p-3">
-            <div class="text-[11px] muted">Всего</div>
-            <div id="statTotal" class="font-bold text-sm mt-0.5">0 ₽</div>
-          </div>
-          <div class="border rounded-2xl p-3 stat-founder">
-            <div class="text-[11px] opacity-90">Доля работодателя</div>
-            <div id="statFounder" class="font-bold text-sm mt-0.5">0 ₽</div>
-          </div>
-          <div class="border rounded-2xl p-3 stat-exec">
-            <div class="text-[11px] opacity-90">Доля исполнителя</div>
-            <div id="statExecutors" class="font-bold text-sm mt-0.5">0 ₽</div>
-          </div>
-        </div>
-        <div class="border rounded-2xl panel p-3.5">
-          <div class="text-xs font-semibold mb-2">По участникам</div>
-          <div id="executorBreakdown" class="text-xs muted space-y-1.5 max-h-60 overflow-y-auto"></div>
-        </div>
-      </div>
-
-      <div id="employeeStatsBlock" class="space-y-3 hidden">
-        <div class="grid grid-cols-2 gap-2.5 text-center">
-          <div class="border rounded-2xl p-4 stat-exec">
-            <div class="text-[11px] opacity-90">За этот месяц</div>
-            <div id="statMyMonth" class="font-bold text-lg mt-1">0 ₽</div>
-          </div>
-          <div class="panel border rounded-2xl p-4">
-            <div class="text-[11px] muted">Всего</div>
-            <div id="statMyTotal" class="font-bold text-lg mt-1">0 ₽</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div id="orderDetailModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4" style="overscroll-behavior: contain;" onclick="if(event.target===this) closeModal('orderDetailModal')">
-  <div class="surface rounded-2xl max-w-xl w-full border flex flex-col max-h-[90dvh] overflow-hidden" onclick="event.stopPropagation()">
-    <div class="shrink-0 flex items-center justify-between gap-3 border-b px-6 pt-5 pb-3" style="border-color: var(--border);">
-      <span class="text-sm font-semibold muted">Детали заказа</span>
-      <button type="button" onclick="closeModal('orderDetailModal')"
-        class="w-8 h-8 rounded-full border panel flex items-center justify-center text-xl cursor-pointer shrink-0">
-        &times;
-      </button>
-    </div>
-    <div id="orderDetailContent" class="flex-1 min-h-0 overflow-y-auto px-6 py-4 flex flex-col justify-between gap-5" style="overscroll-behavior: contain;"></div>
-  </div>
-</div>
-
-<div id="pauseReasonModal" class="fixed inset-0 bg-black/65 z-50 hidden items-center justify-center p-4" style="overscroll-behavior: contain;" onclick="if(event.target===this) closePauseReasonModal()">
-  <div class="surface rounded-2xl max-w-md w-full border flex flex-col max-h-[90dvh] overflow-hidden" onclick="event.stopPropagation()">
-    <div class="shrink-0 flex items-center justify-between gap-3 border-b px-6 pt-5 pb-3" style="border-color: var(--border);">
-      <div class="min-w-0">
-        <h3 class="font-bold text-lg">Причина паузы</h3>
-        <p id="pauseReasonOrderTitle" class="text-xs muted truncate max-w-xs"></p>
-      </div>
-      <button type="button" onclick="closePauseReasonModal()" class="w-8 h-8 rounded-full border panel flex items-center justify-center text-xl cursor-pointer shrink-0">&times;</button>
-    </div>
-
-    <form onsubmit="confirmPauseOrder(event)" class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-3.5" style="overscroll-behavior: contain;">
-      <div class="space-y-1.5">
-        <div class="text-xs font-medium muted">Быстрый выбор</div>
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" onclick="selectPausePreset('Идёт заказ запчастей')"
-            class="px-3 py-1.5 rounded-full border btn-tonal text-xs font-medium cursor-pointer transition">
-            Идёт заказ запчастей
-          </button>
-          <button type="button" onclick="selectPausePreset('Ожидание согласования с заказчиком')"
-            class="px-3 py-1.5 rounded-full border panel text-xs font-medium cursor-pointer transition">
-            Согласование с заказчиком
-          </button>
-          <button type="button" onclick="selectPausePreset('Ожидание доставки')"
-            class="px-3 py-1.5 rounded-full border panel text-xs font-medium cursor-pointer transition">
-            Ожидание доставки
+          <button id="tabCompleted" type="button" onclick="switchOrdersTab('completed')" class="px-4 py-1.5 rounded-full text-sm font-medium transition cursor-pointer muted">
+            Завершённые <span id="completedCount" class="ml-1 text-xs opacity-80">0</span>
           </button>
         </div>
+
+        <div id="splitColorLegend" class="hidden flex items-center gap-3 text-xs muted">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Доля исполнителя</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Доля руководителя</span>
+        </div>
       </div>
 
-      <div>
-        <label class="block text-xs font-medium muted mb-1">Причина паузы (свой вариант)</label>
-        <input id="pauseReasonInput" type="text" required placeholder="Например, Идёт заказ запчастей"
-          class="w-full px-3.5 py-2.5 rounded-xl border input-field text-sm outline-none transition">
+      <div id="ordersList"></div>
+    </section>
+  </main>
+
+  <!-- Модальное окно создания заказа -->
+  <div id="createModal" onclick="if(event.target===this)closeModal('createModal')" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-xs items-center justify-center p-4 overflow-y-auto">
+    <div class="m3-modal-dialog surface border rounded-3xl w-full max-w-lg p-6 space-y-4 my-auto">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-lg font-bold">Новый заказ</h2>
+        <button type="button" onclick="closeModal('createModal')" class="w-8 h-8 rounded-full border panel text-base font-bold cursor-pointer flex items-center justify-center">&times;</button>
       </div>
 
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closePauseReasonModal()" class="px-4 py-2 rounded-full text-sm border panel cursor-pointer">Отмена</button>
-        <button id="submitPauseReasonBtn" type="submit"
-          class="px-5 py-2 text-sm border btn-accent font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">
-          <span id="submitPauseReasonSpinner" class="hidden spinner"></span>
-          <span id="submitPauseReasonText">Поставить на паузу</span>
-        </button>
-      </div>
-    </form>
+      <form onsubmit="createOrder(event)" class="space-y-3.5">
+        <div class="space-y-1">
+          <label for="orderTitle" class="block text-xs font-medium muted">Название</label>
+          <input id="orderTitle" type="text" required placeholder="Например: Замена компрессора" class="w-full px-3.5 py-2.5 rounded-2xl border panel text-sm outline-none">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label for="orderClientSelect" class="block text-xs font-medium muted">Заказчик из списка</label>
+            <select id="orderClientSelect" onchange="handleOrderClientSelectChange(this.value)" class="w-full px-3 py-2.5 rounded-2xl border panel text-sm outline-none"></select>
+          </div>
+          <div class="space-y-1">
+            <label for="orderClientName" class="block text-xs font-medium muted">Имя заказчика</label>
+            <input id="orderClientName" type="text" placeholder="ООО «Пример»" class="w-full px-3.5 py-2.5 rounded-2xl border panel text-sm outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label for="orderPhone" class="block text-xs font-medium muted">Телефон</label>
+            <input id="orderPhone" type="tel" placeholder="+7 900 000-00-00" class="w-full px-3.5 py-2.5 rounded-2xl border panel text-sm outline-none">
+          </div>
+          <div class="space-y-1">
+            <label for="orderAmount" class="block text-xs font-medium muted">Сумма, ₽</label>
+            <input id="orderAmount" type="number" min="0" step="any" oninput="updateCreatePreview()" placeholder="0" class="w-full px-3.5 py-2.5 rounded-2xl border panel text-sm outline-none">
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <label for="orderAddress" class="block text-xs font-medium muted">Адрес</label>
+          <input id="orderAddress" type="text" placeholder="Город, улица, дом" class="w-full px-3.5 py-2.5 rounded-2xl border panel text-sm outline-none">
+        </div>
+
+        <div class="space-y-1">
+          <label for="orderAssignee" class="block text-xs font-medium muted">Назначить исполнителю</label>
+          <select id="orderAssignee" onchange="updateCreatePreview()" class="w-full px-3 py-2.5 rounded-2xl border panel text-sm outline-none"></select>
+        </div>
+
+        <div class="space-y-1">
+          <label for="orderDesc" class="block text-xs font-medium muted">Описание</label>
+          <textarea id="orderDesc" rows="3" placeholder="Детали задачи..." class="w-full px-3.5 py-2.5 rounded-2xl border panel text-sm outline-none"></textarea>
+        </div>
+
+        <div id="createSplitPreview" class="panel border rounded-2xl px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('createModal')" class="px-4 py-2.5 rounded-full border panel text-xs font-semibold cursor-pointer">Отмена</button>
+          <button id="createOrderSubmitBtn" type="submit" class="px-5 py-2.5 border btn-accent text-xs font-semibold cursor-pointer inline-flex items-center gap-2">
+            <span id="createOrderSpinner" class="spinner hidden"></span>
+            <span id="createOrderBtnText">Создать</span>
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
-</div>
 
-<div id="photoLightboxModal" class="fixed inset-0 bg-black/90 z-[60] hidden items-center justify-center p-3 sm:p-6" style="overscroll-behavior: contain;" onclick="if(event.target===this) closePhotoLightbox()">
-  <div class="w-full max-w-4xl max-h-[94dvh] flex flex-col gap-3 overflow-hidden" onclick="event.stopPropagation()">
-    <div class="shrink-0 flex items-center justify-between gap-3 text-white">
-      <span id="lightboxCounter" class="text-xs sm:text-sm font-semibold px-3 py-1 rounded-full bg-white/15">1 / 1</span>
-      <button type="button" onclick="closePhotoLightbox()"
-        class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-xl leading-none transition cursor-pointer shrink-0"
-        aria-label="Закрыть">&times;</button>
-    </div>
-
-    <div id="lightboxViewport" class="relative flex-1 min-h-0 h-[78dvh] rounded-2xl bg-black/50 border border-white/15 overflow-hidden flex items-center justify-center p-2 select-none" style="touch-action: none; overscroll-behavior: contain;">
-      <img id="lightboxImage" src="" alt="Полное фото" draggable="false"
-        class="max-w-full max-h-full w-auto h-auto object-contain select-none cursor-grab active:cursor-grabbing will-change-transform">
-
-      <button id="lightboxPrevBtn" type="button" onclick="stepPhotoLightbox(-1)"
-        class="w-10 h-10 rounded-full bg-black/65 hover:bg-black/85 text-white border border-white/20 flex items-center justify-center text-xl font-bold transition cursor-pointer"
-        style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); z-index: 2;"
-        aria-label="Предыдущее фото">&lsaquo;</button>
-
-      <button id="lightboxNextBtn" type="button" onclick="stepPhotoLightbox(1)"
-        class="w-10 h-10 rounded-full bg-black/65 hover:bg-black/85 text-white border border-white/20 flex items-center justify-center text-xl font-bold transition cursor-pointer"
-        style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); z-index: 2;"
-        aria-label="Следующее фото">&rsaquo;</button>
+  <!-- Модальное окно деталей заказа -->
+  <div id="orderDetailModal" onclick="if(event.target===this)closeModal('orderDetailModal')" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-xs items-center justify-center p-4 overflow-y-auto">
+    <div class="m3-modal-dialog surface border rounded-3xl w-full max-w-xl p-6 space-y-5 my-auto max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider muted">Карточка заказа</span>
+        <button type="button" onclick="closeModal('orderDetailModal')" class="w-8 h-8 rounded-full border panel text-base font-bold cursor-pointer flex items-center justify-center">&times;</button>
+      </div>
+      <div id="orderDetailContent" class="space-y-5"></div>
     </div>
   </div>
-</div>
 
-<div id="photoReportModal" class="fixed inset-0 bg-black/65 z-50 hidden items-center justify-center p-4" style="overscroll-behavior: contain;" onclick="if(event.target===this) closePhotoReportModal()">
-  <div class="surface rounded-2xl max-w-lg w-full border flex flex-col max-h-[90dvh] overflow-hidden" onclick="event.stopPropagation()">
-    <div class="shrink-0 flex items-center justify-between gap-3 border-b px-6 pt-5 pb-3" style="border-color: var(--border);">
-      <div class="min-w-0">
-        <h3 class="font-bold text-lg">Фотоотчёт для завершения</h3>
-        <p id="photoReportOrderTitle" class="text-xs muted truncate max-w-xs"></p>
+  <!-- Модальное окно паузы -->
+  <div id="pauseReasonModal" onclick="if(event.target===this)closePauseReasonModal()" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs items-center justify-center p-4">
+    <div class="m3-modal-dialog surface border rounded-3xl w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-lg font-bold">Поставить заказ на паузу</h2>
+        <button type="button" onclick="closePauseReasonModal()" class="w-8 h-8 rounded-full border panel text-base font-bold cursor-pointer flex items-center justify-center">&times;</button>
       </div>
-      <button type="button" onclick="closePhotoReportModal()" class="w-8 h-8 rounded-full border panel flex items-center justify-center text-xl cursor-pointer shrink-0">&times;</button>
+      <div id="pauseReasonOrderTitle" class="text-xs font-semibold muted break-any"></div>
+
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" onclick="selectPausePreset('Идёт заказ запчастей')" class="px-3 py-1 rounded-full border panel text-xs cursor-pointer">Идёт заказ запчастей</button>
+        <button type="button" onclick="selectPausePreset('Ожидание ответа заказчика')" class="px-3 py-1 rounded-full border panel text-xs cursor-pointer">Ожидание заказчика</button>
+        <button type="button" onclick="selectPausePreset('Перенос на другой день')" class="px-3 py-1 rounded-full border panel text-xs cursor-pointer">Перенос даты</button>
+      </div>
+
+      <form onsubmit="confirmPauseOrder(event)" class="space-y-3.5">
+        <div class="space-y-1">
+          <label for="pauseReasonInput" class="block text-xs font-medium muted">Причина паузы</label>
+          <input id="pauseReasonInput" type="text" required class="w-full px-3.5 py-2.5 rounded-2xl border panel text-sm outline-none">
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closePauseReasonModal()" class="px-4 py-2.5 rounded-full border panel text-xs font-semibold cursor-pointer">Отмена</button>
+          <button id="submitPauseReasonBtn" type="submit" class="px-5 py-2.5 border btn-accent text-xs font-semibold cursor-pointer inline-flex items-center gap-2">
+            <span id="submitPauseReasonSpinner" class="spinner hidden"></span>
+            <span id="submitPauseReasonText">Поставить на паузу</span>
+          </button>
+        </div>
+      </form>
     </div>
+  </div>
 
-    <div class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4" style="overscroll-behavior: contain;">
-      <input id="cameraPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoFilesSelected(event)">
-      <input id="galleryPhotoInput" type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoFilesSelected(event)">
+  <!-- Модальное окно фотоотчёта -->
+  <div id="photoReportModal" onclick="if(event.target===this)closePhotoReportModal()" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs items-center justify-center p-4 overflow-y-auto">
+    <div class="m3-modal-dialog surface border rounded-3xl w-full max-w-lg p-6 space-y-4 my-auto">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-lg font-bold">Фотоотчёт для завершения</h2>
+        <button type="button" onclick="closePhotoReportModal()" class="w-8 h-8 rounded-full border panel text-base font-bold cursor-pointer flex items-center justify-center">&times;</button>
+      </div>
+      <div id="photoReportOrderTitle" class="text-xs font-semibold muted break-any"></div>
 
-      <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" onclick="document.getElementById('cameraPhotoInput').click()"
-          class="py-2.5 px-3 border btn-accent text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-          <span>Камера</span>
-        </button>
-        <button type="button" onclick="document.getElementById('galleryPhotoInput').click()"
-          class="py-2.5 px-3 rounded-full border btn-tonal text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-          <span>Галерея</span>
-        </button>
+      <div class="flex flex-wrap gap-2">
+        <label class="px-4 py-2 rounded-full border panel text-xs font-semibold cursor-pointer">
+          Камера
+          <input id="cameraPhotoInput" type="file" accept="image/*" capture="environment" multiple onchange="handlePhotoFilesSelected(event)" class="hidden">
+        </label>
+        <label class="px-4 py-2 rounded-full border panel text-xs font-semibold cursor-pointer">
+          Галерея
+          <input id="galleryPhotoInput" type="file" accept="image/*" multiple onchange="handlePhotoFilesSelected(event)" class="hidden">
+        </label>
       </div>
 
-      <div id="photoReportStatus" class="text-xs muted">Добавьте хотя бы одно фото, чтобы завершить заказ.</div>
-
+      <div id="photoReportStatus" class="text-xs muted"></div>
       <div id="photoReportPreviewGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
 
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closePhotoReportModal()" class="px-4 py-2 rounded-full text-sm border panel cursor-pointer">Отмена</button>
-        <button id="submitPhotoReportBtn" type="button" onclick="confirmCompleteWithPhotos()" disabled
-          class="px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">
-          <span id="submitPhotoReportSpinner" class="hidden spinner"></span>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closePhotoReportModal()" class="px-4 py-2.5 rounded-full border panel text-xs font-semibold cursor-pointer">Отмена</button>
+        <button id="submitPhotoReportBtn" type="button" disabled onclick="confirmCompleteWithPhotos()" class="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2">
+          <span id="submitPhotoReportSpinner" class="spinner hidden"></span>
           <span id="submitPhotoReportText">Завершить с фото</span>
         </button>
       </div>
     </div>
   </div>
-</div>
 
-<div id="createModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4" style="overscroll-behavior: contain;">
-  <div class="surface rounded-2xl max-w-md w-full border flex flex-col max-h-[90dvh] overflow-hidden">
-    <div class="shrink-0 flex justify-between items-center border-b px-6 pt-5 pb-3" style="border-color: var(--border);">
-      <h3 class="font-bold text-lg">Новый заказ</h3>
-      <button type="button" onclick="closeModal('createModal')" class="w-8 h-8 rounded-full border panel flex items-center justify-center text-xl cursor-pointer shrink-0">&times;</button>
+  <!-- Лайтбокс просмотра фото -->
+  <div id="photoLightboxModal" onclick="if(event.target===this)closePhotoLightbox()" class="hidden fixed inset-0 z-50 bg-black/90 flex-col justify-between p-4 select-none">
+    <div class="flex items-center justify-between text-white text-xs">
+      <span id="lightboxCounter" class="px-3 py-1 rounded-full bg-white/15 font-semibold">1 / 1</span>
+      <button type="button" onclick="closePhotoLightbox()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-lg font-bold cursor-pointer flex items-center justify-center">&times;</button>
     </div>
-    <form onsubmit="createOrder(event)" class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-3.5" style="overscroll-behavior: contain;">
-      <div>
-        <label class="block text-xs font-medium muted mb-1">Название</label>
-        <input id="orderTitle" required type="text" placeholder="Например, Доставка посылки"
-          class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition">
-      </div>
-      <div class="space-y-1.5">
-        <label class="block text-xs font-medium muted">Заказчик (из списка или вписать вручную)</label>
-        <select id="orderClientSelect" onchange="handleOrderClientSelectChange(this.value)"
-          class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition cursor-pointer">
-          <option value="">— Выбрать из сохранённых заказчиков —</option>
-        </select>
-        <input id="orderClientName" type="text" placeholder="Или впишите имя / компанию заказчика вручную"
-          class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition">
-      </div>
-      <div>
-        <label class="block text-xs font-medium muted mb-1">Телефон заказчика (для быстрого звонка)</label>
-        <input id="orderPhone" type="tel" placeholder="+7 999 123-45-67"
-          class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition">
-      </div>
-      <div>
-        <label class="block text-xs font-medium muted mb-1">Адрес / точка выезда (для навигатора)</label>
-        <input id="orderAddress" type="text" placeholder="Улица, дом или координаты"
-          class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition">
-      </div>
-      <div>
-        <label class="block text-xs font-medium muted mb-1">Описание</label>
-        <textarea id="orderDesc" rows="3" placeholder="Что нужно сделать, важные нюансы, код домофона или пожелания..."
-          class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition"></textarea>
-      </div>
-      <div>
-        <label class="block text-xs font-medium muted mb-1">Назначить участника (необязательно)</label>
-        <select id="orderAssignee" onchange="updateCreatePreview()" class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition cursor-pointer">
-          <option value="">В открытый доступ (всем участникам)</option>
-        </select>
-        <p class="text-[11px] muted mt-1">Если выбрать участника — заказ придёт лично ему (можно взять или отклонить). Если не выбирать — сразу будет в открытом доступе.</p>
-      </div>
-      <div>
-        <label class="block text-xs font-medium muted mb-1">Сумма (₽)</label>
-        <input id="orderAmount" required type="number" min="0" step="1" placeholder="1000" oninput="updateCreatePreview()"
-          class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition">
-      </div>
-      <div id="createSplitPreview" class="border panel rounded-2xl px-3.5 py-2.5 text-xs flex justify-between">
-        <span>Доля исполнителя: <strong class="text-exec">0 ₽</strong></span>
-        <span>Доля работодателя: <strong class="text-founder">0 ₽</strong></span>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeModal('createModal')"
-          class="px-4 py-2 rounded-full text-sm border panel cursor-pointer">Отмена</button>
-        <button id="createOrderSubmitBtn" type="submit"
-          class="px-4 py-2 text-sm border btn-accent font-medium cursor-pointer inline-flex items-center justify-center gap-2">
-          <span id="createOrderSpinner" class="hidden spinner"></span>
-          <span id="createOrderBtnText">Создать</span>
-        </button>
-      </div>
-    </form>
+
+    <div id="lightboxViewport" class="relative flex-1 flex items-center justify-center overflow-hidden my-3 touch-none">
+      <img id="lightboxImage" src="" alt="Просмотр фото" class="rounded-xl transition-transform duration-75">
+      <button id="lightboxPrevBtn" type="button" onclick="event.stopPropagation(); stepPhotoLightbox(-1)" class="hidden fixed left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 text-white text-xl font-bold cursor-pointer items-center justify-center flex">&lsaquo;</button>
+      <button id="lightboxNextBtn" type="button" onclick="event.stopPropagation(); stepPhotoLightbox(1)" class="hidden fixed right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 text-white text-xl font-bold cursor-pointer items-center justify-center flex">&rsaquo;</button>
+    </div>
+
+    <div class="text-center text-[11px] text-white/70">Щипок или колёсико — масштаб, свайп — перелистывание</div>
   </div>
-</div>
 
-<div id="settingsModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4" style="overscroll-behavior: contain;">
-  <div class="surface rounded-2xl max-w-2xl w-full border flex flex-col max-h-[90dvh] overflow-hidden">
-    <div class="shrink-0 flex justify-between items-center border-b px-6 pt-5 pb-3" style="border-color: var(--border);">
-      <h3 class="font-bold text-lg">Настройки</h3>
-      <button type="button" onclick="closeModal('settingsModal')" class="w-8 h-8 rounded-full border panel flex items-center justify-center text-xl cursor-pointer shrink-0">&times;</button>
-    </div>
-
-    <div class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4" style="overscroll-behavior: contain;">
-      <div id="settingsTabBar" class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 p-1.5 rounded-full border panel text-xs">
-        <button id="sTabView" type="button" onclick="switchSettingsTab('view')" class="flex-1 py-1.5 px-2.5 font-semibold rounded-full page-bg border cursor-pointer text-center">Вид</button>
-        <button id="sTabTeam" type="button" onclick="switchSettingsTab('team')" class="flex-1 py-1.5 px-2.5 font-medium rounded-full muted cursor-pointer text-center hidden">Участники</button>
+  <!-- Экран заказчиков -->
+  <div id="clientsFullScreen" onclick="if(event.target===this)closeClientsFullScreen()" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-xs items-center justify-center p-4 overflow-y-auto">
+    <div class="m3-modal-dialog surface border rounded-3xl w-full max-w-xl p-6 space-y-4 my-auto max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-bold">Заказчики</h2>
+          <p id="regularClientBadgeHint" class="text-xs muted"></p>
+        </div>
+        <button type="button" onclick="closeClientsFullScreen()" class="w-8 h-8 rounded-full border panel text-base font-bold cursor-pointer flex items-center justify-center">&times;</button>
       </div>
 
-      <div id="settingsViewPane" class="space-y-4">
-        <div class="border rounded-2xl panel p-4 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-semibold text-xs">Тема оформления</span>
-            <span id="themeActiveHint" class="text-[11px] muted">Авто</span>
+      <div id="addClientFormBlock" class="hidden panel border rounded-2xl p-4 space-y-3">
+        <div class="text-xs font-bold uppercase tracking-wider muted">Добавить заказчика</div>
+        <form onsubmit="handleAddClient(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="clientNameInput" type="text" required placeholder="Имя / компания" class="px-3.5 py-2 rounded-2xl border page-bg text-xs outline-none">
+          <input id="clientPhoneInput" type="tel" placeholder="Телефон (необязательно)" class="px-3.5 py-2 rounded-2xl border page-bg text-xs outline-none">
+          <button type="submit" class="sm:col-span-2 py-2.5 border btn-accent text-xs font-semibold cursor-pointer">Добавить</button>
+        </form>
+        <div id="clientMsg" class="hidden"></div>
+      </div>
+
+      <div id="clientsRatingList" class="space-y-2 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Экран финансов -->
+  <div id="financeFullScreen" onclick="if(event.target===this)closeFinanceFullScreen()" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-xs items-center justify-center p-4 overflow-y-auto">
+    <div class="m3-modal-dialog surface border rounded-3xl w-full max-w-xl p-6 space-y-4 my-auto max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-lg font-bold">Финансы</h2>
+        <button type="button" onclick="closeFinanceFullScreen()" class="w-8 h-8 rounded-full border panel text-base font-bold cursor-pointer flex items-center justify-center">&times;</button>
+      </div>
+
+      <div id="employerStatsBlock" class="hidden space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="panel border rounded-2xl p-3.5">
+            <div class="text-xs muted">Оборот</div>
+            <div id="statTotal" class="text-lg font-bold mt-0.5">0 ₽</div>
+          </div>
+          <div class="panel border rounded-2xl p-3.5">
+            <div class="text-xs muted">Доля руководителя</div>
+            <div id="statFounder" class="text-lg font-bold text-founder mt-0.5">0 ₽</div>
+          </div>
+          <div class="panel border rounded-2xl p-3.5">
+            <div class="text-xs muted">Доля исполнителей</div>
+            <div id="statExecutors" class="text-lg font-bold text-exec mt-0.5">0 ₽</div>
+          </div>
+        </div>
+        <div class="panel border rounded-2xl p-3.5 space-y-2 text-xs">
+          <div class="font-bold uppercase tracking-wider muted">По исполнителям</div>
+          <div id="executorBreakdown" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+      <div id="employeeStatsBlock" class="hidden grid grid-cols-2 gap-2.5">
+        <div class="panel border rounded-2xl p-3.5">
+          <div class="text-xs muted">За этот месяц</div>
+          <div id="statMyMonth" class="text-lg font-bold text-exec mt-0.5">0 ₽</div>
+        </div>
+        <div class="panel border rounded-2xl p-3.5">
+          <div class="text-xs muted">Всего заработано</div>
+          <div id="statMyTotal" class="text-lg font-bold text-exec mt-0.5">0 ₽</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно настроек -->
+  <div id="settingsModal" onclick="if(event.target===this)closeModal('settingsModal')" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-xs items-center justify-center p-4 overflow-y-auto">
+    <div class="m3-modal-dialog surface border rounded-3xl w-full max-w-lg p-6 space-y-4 my-auto max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-lg font-bold">Настройки</h2>
+        <button type="button" onclick="closeModal('settingsModal')" class="w-8 h-8 rounded-full border panel text-base font-bold cursor-pointer flex items-center justify-center">&times;</button>
+      </div>
+
+      <div class="panel border rounded-2xl p-3.5 flex items-center justify-between gap-2 text-xs">
+        <div id="settingsUserInfo" class="muted truncate">Вы не вошли в аккаунт</div>
+        <button id="settingsLogoutBtn" type="button" onclick="logout()" class="hidden px-3.5 py-1.5 border btn-del text-xs font-semibold cursor-pointer shrink-0">Выйти</button>
+      </div>
+
+      <div id="settingsTabBar" class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 p-1.5 rounded-full border panel text-xs">
+        <button id="sTabView" type="button" onclick="switchSettingsTab('view')" class="flex-1 py-1.5 px-2.5 rounded-full cursor-pointer text-center font-semibold page-bg border">Внешний вид</button>
+        <button id="sTabTeam" type="button" onclick="switchSettingsTab('team')" class="hidden flex-1 py-1.5 px-2.5 rounded-full cursor-pointer text-center font-medium muted">Команда</button>
+      </div>
+
+      <div id="settingsViewPane" class="space-y-4 text-xs">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-medium muted">Тема оформления</span>
+            <span id="themeActiveHint" class="muted"></span>
           </div>
           <div class="grid grid-cols-3 gap-2">
-            <button id="themeAuto" type="button" onclick="setThemeMode('auto')"
-              class="py-2.5 px-2.5 rounded-full border text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-              <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-white to-indigo-500 border border-slate-400 shrink-0"></span>
-              <span>Авто</span>
-            </button>
-            <button id="themeLight" type="button" onclick="setThemeMode('light')"
-              class="py-2.5 px-2.5 rounded-full border text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-              <span class="w-2.5 h-2.5 rounded-full bg-white border border-slate-400 shrink-0"></span>
-              <span>Светлая</span>
-            </button>
-            <button id="themeDark" type="button" onclick="setThemeMode('dark')"
-              class="py-2.5 px-2.5 rounded-full border text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-              <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 border border-indigo-300 shrink-0"></span>
-              <span>Тёмная</span>
-            </button>
+            <button id="themeAuto" type="button" onclick="setThemeMode('auto')">Авто</button>
+            <button id="themeLight" type="button" onclick="setThemeMode('light')">Светлая</button>
+            <button id="themeDark" type="button" onclick="setThemeMode('dark')">Тёмная</button>
           </div>
         </div>
 
-        <div class="border rounded-2xl panel p-4 space-y-3">
-          <div class="font-semibold text-xs">Формат отображения заказов</div>
+        <div class="space-y-2">
+          <span class="block font-medium muted">Вид карточек</span>
           <div class="grid grid-cols-2 gap-2">
-            <button id="layoutTiles" type="button" onclick="setLayoutMode('tiles')"
-              class="py-2.5 px-3 rounded-full border text-xs transition cursor-pointer">Плитки</button>
-            <button id="layoutRow" type="button" onclick="setLayoutMode('row')"
-              class="py-2.5 px-3 rounded-full border text-xs transition cursor-pointer">Строка</button>
-          </div>
-
-          <div class="grid sm:grid-cols-2 gap-2.5 pt-1 text-xs">
-            <button type="button" onclick="toggleDisplayOption('desc')"
-              class="flex items-center justify-between page-bg px-3.5 py-2.5 rounded-full border transition text-left cursor-pointer">
-              <span>Показывать описание</span>
-              <span id="toggleDescKnob" class="w-9 h-5 rounded-full p-0.5 transition-colors flex items-center bg-slate-400">
-                <span class="w-4 h-4 rounded-full bg-white shadow transition-transform"></span>
-              </span>
-            </button>
-
-            <button type="button" onclick="toggleDisplayOption('split')"
-              class="flex items-center justify-between page-bg px-3.5 py-2.5 rounded-full border transition text-left cursor-pointer">
-              <span id="toggleSplitLabel">Показывать расчёт долей</span>
-              <span id="toggleSplitKnob" class="w-9 h-5 rounded-full p-0.5 transition-colors flex items-center bg-slate-400">
-                <span class="w-4 h-4 rounded-full bg-white shadow transition-transform"></span>
-              </span>
-            </button>
+            <button id="layoutTiles" type="button" onclick="setLayoutMode('tiles')">Плитки</button>
+            <button id="layoutRow" type="button" onclick="setLayoutMode('row')">Строки</button>
           </div>
         </div>
 
-        <div id="splitSettingsBlock" class="hidden border rounded-2xl panel p-4 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-semibold text-xs">Авторасчёт доли</span>
-            <span id="splitLabel" class="text-xs font-semibold px-2.5 py-1 rounded-full border page-bg">
-              70% / 30%
+        <div class="panel border rounded-2xl p-3.5 space-y-3">
+          <button type="button" onclick="toggleDisplayOption('desc')" class="w-full flex items-center justify-between gap-2 cursor-pointer">
+            <span>Показывать описание в карточках</span>
+            <span id="toggleDescKnob" class="w-9 h-5 rounded-full p-0.5 transition-colors flex items-center bg-indigo-500">
+              <span class="w-4 h-4 rounded-full bg-white transition-transform"></span>
             </span>
-          </div>
-          <input id="splitSlider" type="range" min="0" max="100" step="5" value="70"
-            oninput="previewSplit(this.value)" onchange="saveSplitPercent(this.value)"
-            class="m3-slider" style="--m3-progress: 70%;">
-          <div class="flex justify-between text-[11px] muted">
-            <span>0%</span>
-            <span>50 / 50</span>
-            <span>100%</span>
-          </div>
-        </div>
+          </button>
 
-        <div id="changePasswordBlock" class="hidden border rounded-2xl panel p-4 space-y-2.5 min-w-0 overflow-hidden">
-          <div class="font-semibold text-xs">Сменить пароль</div>
-          <form onsubmit="changePassword(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0">
-            <input id="newPasswordInput" type="password" minlength="6" required placeholder="Новый пароль (мин. 6 символов)"
-              class="w-full sm:flex-1 min-w-0 px-3 py-2 rounded-xl border input-field text-xs outline-none">
-            <button type="submit" class="w-full sm:w-auto px-3.5 py-2 border btn-accent text-xs font-medium cursor-pointer whitespace-nowrap shrink-0">
-              Сохранить
-            </button>
-          </form>
-          <div id="passwordMsg" class="text-[11px] hidden break-any"></div>
-        </div>
-
-        <div class="border rounded-2xl panel p-4 flex items-center justify-between gap-2 text-xs">
-          <div id="settingsUserInfo" class="muted">Не авторизован</div>
-          <button id="settingsLogoutBtn" type="button" onclick="logout()"
-            class="hidden px-3 py-1.5 rounded-full border page-bg hover:text-red-500 transition cursor-pointer">
-            Выйти
+          <button type="button" onclick="toggleDisplayOption('split')" class="w-full flex items-center justify-between gap-2 cursor-pointer">
+            <span id="toggleSplitLabel">Показывать расчёт долей</span>
+            <span id="toggleSplitKnob" class="w-9 h-5 rounded-full p-0.5 transition-colors flex items-center bg-indigo-500">
+              <span class="w-4 h-4 rounded-full bg-white transition-transform"></span>
+            </span>
           </button>
         </div>
-      </div>
 
-      <div id="settingsTeamPane" class="hidden space-y-4">
-        <div class="border rounded-2xl panel p-4 space-y-3">
-          <div class="font-semibold text-xs">Добавить или создать участника по почте</div>
-          <p class="text-[11px] muted leading-relaxed">
-            Если аккаунт уже зарегистрирован и свободен — он добавится в список.
-            Если нет — создастся новый аккаунт со стандартным паролем <strong>123456789</strong> (его можно сменить в настройках).
-          </p>
-          <form onsubmit="addOrCreateEmployee(event)" class="space-y-2.5">
-            <input id="empEmail" type="email" required placeholder="Email участника"
-              class="w-full px-3 py-2 rounded-xl border input-field text-xs outline-none">
-            <input id="empName" type="text" placeholder="Имя (для нового аккаунта, необязательно)"
-              class="w-full px-3 py-2 rounded-xl border input-field text-xs outline-none">
-            <div id="empMsg" class="text-xs hidden rounded-xl px-3 py-2 border"></div>
-            <button id="empSubmitBtn" type="submit"
-              class="w-full py-2.5 border btn-accent text-xs font-semibold cursor-pointer">
-              Добавить / Создать участника
-            </button>
-          </form>
+        <div id="splitSettingsBlock" class="hidden panel border rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-medium muted">Доля исполнителя / руководителя</span>
+            <strong id="splitLabel">70% / 30%</strong>
+          </div>
+          <input id="splitSlider" type="range" min="0" max="100" step="1" value="70" oninput="previewSplit(this.value)" onchange="saveSplitPercent(this.value)" class="w-full m3-slider">
         </div>
 
-        <div class="border rounded-2xl panel p-4 space-y-2">
-          <div class="text-xs font-semibold">Участники списка</div>
-          <div id="teamList" class="text-xs space-y-2 max-h-52 overflow-y-auto muted"></div>
+        <form id="changePasswordBlock" onsubmit="changePassword(event)" class="hidden panel border rounded-2xl p-3.5 space-y-2.5">
+          <label for="newPasswordInput" class="block font-medium muted">Сменить пароль</label>
+          <div class="flex gap-2">
+            <input id="newPasswordInput" type="password" minlength="6" required placeholder="Новый пароль (от 6 символов)" class="flex-1 px-3 py-2 rounded-2xl border page-bg text-xs outline-none">
+            <button type="submit" class="px-4 py-2 border btn-accent text-xs font-semibold cursor-pointer">Сохранить</button>
+          </div>
+          <div id="passwordMsg" class="hidden"></div>
+        </form>
+      </div>
+
+      <div id="settingsTeamPane" class="hidden space-y-3.5 text-xs">
+        <form onsubmit="addOrCreateEmployee(event)" class="panel border rounded-2xl p-3.5 space-y-2.5">
+          <div class="font-bold uppercase tracking-wider muted">Добавить участника</div>
+          <input id="empEmail" type="email" required placeholder="email@example.com" class="w-full px-3.5 py-2 rounded-2xl border page-bg text-xs outline-none">
+          <input id="empName" type="text" placeholder="Имя участника" class="w-full px-3.5 py-2 rounded-2xl border page-bg text-xs outline-none">
+          <button id="empSubmitBtn" type="submit" class="w-full py-2.5 border btn-accent text-xs font-semibold cursor-pointer">Добавить в команду</button>
+          <div id="empMsg" class="hidden"></div>
+        </form>
+
+        <div class="space-y-2">
+          <div class="font-bold uppercase tracking-wider muted">Участники</div>
+          <div id="teamList" class="space-y-2"></div>
         </div>
       </div>
     </div>
   </div>
-</div>
+
+  <!-- Модальное окно настроек подключения -->
+  <div id="devSettingsModal" onclick="if(event.target===this)closeModal('devSettingsModal')" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="m3-modal-dialog surface border rounded-3xl w-full max-w-md p-6 space-y-4 text-xs">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-base font-bold">Подключение Supabase</h2>
+        <button type="button" onclick="closeModal('devSettingsModal')" class="w-8 h-8 rounded-full border panel text-base font-bold cursor-pointer flex items-center justify-center">&times;</button>
+      </div>
+      <div id="connStatus" class="flex items-center gap-2 muted"></div>
+      <div class="space-y-1">
+        <label for="cfgUrl" class="block muted">Supabase URL</label>
+        <input id="cfgUrl" type="text" class="w-full px-3 py-2 rounded-2xl border panel outline-none">
+      </div>
+      <div class="space-y-1">
+        <label for="cfgKey" class="block muted">Anon Key</label>
+        <input id="cfgKey" type="text" class="w-full px-3 py-2 rounded-2xl border panel outline-none">
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-2">
+        <button type="button" onclick="resetSettingsToDefault()" class="px-3.5 py-2 rounded-full border panel cursor-pointer">Сброс</button>
+        <button type="button" onclick="saveSettings()" class="px-4 py-2 border btn-accent font-semibold cursor-pointer">Сохранить</button>
+      </div>
+    </div>
+  </div>
 
 <script>
-const memoryStorage = {};
-function safeGetStorage(key) {
-  try { return window.localStorage.getItem(key); } catch (_e) { return Object.prototype.hasOwnProperty.call(memoryStorage,key) ? memoryStorage[key] : null; }
-}
-function safeSetStorage(key,val) {
-  try { window.localStorage.setItem(key,String(val)); } catch (_e) { memoryStorage[key] = String(val); }
-}
-function safeRemoveStorage(key) {
-  try { window.localStorage.removeItem(key); } catch (_e) { delete memoryStorage[key]; }
-}
+const FULL_LOGO_SRC = 'Без названия49_20261220122517(1).png';
+const LITE_LOGO_SRC = 'Без названия49_20261220173101(1).png';
 
-const DEFAULT_APP_MODE = 'full';
-const CAESAR_SHIFT = 3;
-const LITE_CODE_ENC = 'olwh'; // 'lite' со сдвигом +3
-const FULL_CODE_ENC = 'ixoo'; // 'full' со сдвигом +3
-
-const LITE_MAX_ORDERS = 10;
-const LITE_SESSION_CYCLE_DAYS = 15;
-const LITE_SESSION_CYCLE_MS = LITE_SESSION_CYCLE_DAYS * 24 * 60 * 60 * 1000;
-const LITE_MAX_PHOTOS = 2;
-const APP_MODE_KEY = 'orders_app_mode_v1';
+const DEFAULT_SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
+const DEFAULT_SUPABASE_KEY = 'YOUR_ANON_KEY';
+const DEFAULT_EMPLOYEE_PASS = 'ChangeMe123!';
+const INACTIVITY_LIMIT_MS = 1000 * 60 * 60 * 24 * 14;
+const LITE_MAX_PHOTOS = 3;
 const LITE_CYCLE_START_KEY = 'orders_lite_cycle_start_v1';
 
-function caesarShift(str, shift) {
-  return String(str || '').replace(/[a-z]/gi, (ch) => {
-    const isUpper = ch >= 'A' && ch <= 'Z';
-    const base = isUpper ? 65 : 97;
-    const code = ch.charCodeAt(0) - base;
-    const next = (((code + shift) % 26) + 26) % 26;
-    return String.fromCharCode(base + next);
-  });
+let sb = null;
+let currentUser = null;
+let currentProfile = null;
+let employerProfile = null;
+let orders = [];
+let teamMembers = [];
+let clientsDirectory = [];
+let executorPercent = 70;
+let currentTab = 'active';
+let selectedOrderId = null;
+let authMode = 'login';
+let isLoadingData = false;
+let isCreatingOrder = false;
+const busyOrderIds = new Set();
+
+function safeGetStorage(key) {
+  try { return window.localStorage.getItem(key); } catch (_e) { return null; }
+}
+function safeSetStorage(key, val) {
+  try { window.localStorage.setItem(key, val); } catch (_e) {}
+}
+function safeRemoveStorage(key) {
+  try { window.localStorage.removeItem(key); } catch (_e) {}
 }
 
-function parseModeFromSlug(rawSlug) {
-  const clean = String(rawSlug || '')
-    .replace(/^#+/, '')
-    .replace(/^\/+|\/+$/g, '')
-    .split(/[?#]/)[0]
-    .toLowerCase();
-
-  if (!clean) return null;
-  if (clean === LITE_CODE_ENC || clean === 'lite') return 'lite';
-  if (clean === FULL_CODE_ENC || clean === 'full') return 'full';
-
-  const decoded = caesarShift(clean, -CAESAR_SHIFT).toLowerCase();
-  if (decoded === 'lite' || decoded === 'full') return decoded;
-  return null;
+function isLiteMode() {
+  return safeGetStorage('orders_app_mode') === 'lite';
 }
 
-function resolveInitialAppMode() {
-  try {
-    const params = new URLSearchParams(window.location.search);
-    const qMode = (params.get('mode') || '').toLowerCase();
-    if (qMode === 'lite' || qMode === 'full') {
-      safeSetStorage(APP_MODE_KEY, qMode);
-      return qMode;
-    }
-
-    const fromHash = parseModeFromSlug(window.location.hash);
-    if (fromHash) {
-      safeSetStorage(APP_MODE_KEY, fromHash);
-      return fromHash;
-    }
-
-    const parts = (window.location.pathname || '/').split('/').filter(Boolean);
-    const lastSeg = parts[parts.length - 1] || '';
-    const fromPath = parseModeFromSlug(lastSeg);
-    if (fromPath) {
-      safeSetStorage(APP_MODE_KEY, fromPath);
-      return fromPath;
-    }
-  } catch (_e) {}
-
-  const saved = (safeGetStorage(APP_MODE_KEY) || '').toLowerCase();
-  if (saved === 'lite' || saved === 'full') return saved;
-  return DEFAULT_APP_MODE === 'lite' ? 'lite' : 'full';
+function applyAppModeUI() {
+  const lite = isLiteMode();
+  const logoEl = document.getElementById('appBrandLogo');
+  const badgeEl = document.getElementById('appModeBadge');
+  if (logoEl) logoEl.src = lite ? LITE_LOGO_SRC : FULL_LOGO_SRC;
+  if (badgeEl) badgeEl.classList.toggle('hidden', !lite);
 }
-
-let appMode = resolveInitialAppMode();
-function isLiteMode() { return appMode === 'lite'; }
 
 function ensureLiteCycleStarted() {
-  if (!isLiteMode()) return;
-  if (!safeGetStorage(LITE_CYCLE_START_KEY)) {
+  if (isLiteMode() && !safeGetStorage(LITE_CYCLE_START_KEY)) {
     safeSetStorage(LITE_CYCLE_START_KEY, String(Date.now()));
   }
 }
 
-function applyAppModeUI() {
-  const badge = document.getElementById('liteModeBadge');
-  if (badge) {
-    badge.textContent = 'Лайт';
-    badge.classList.toggle('hidden', !isLiteMode());
-  }
-
-  const banner = document.getElementById('liteInfoBanner');
-  if (banner) banner.classList.toggle('hidden', !isLiteMode());
-  const counter = document.getElementById('liteOrdersCounter');
-  if (counter && isLiteMode()) {
-    counter.textContent = `Заказов: ${orders.length} / ${LITE_MAX_ORDERS}`;
-  }
-
-  const addClientBlock = document.getElementById('addClientFormBlock');
-  const liteClientNotice = document.getElementById('liteClientsNotice');
-  if (addClientBlock) addClientBlock.classList.toggle('hidden', isLiteMode() || !isEmployer());
-  if (liteClientNotice) liteClientNotice.classList.toggle('hidden', !isLiteMode());
-}
-
 async function enforceLitePeriodicSessionReset() {
-  if (!isLiteMode()) return false;
-  ensureLiteCycleStarted();
-  const startTs = Number(safeGetStorage(LITE_CYCLE_START_KEY) || 0);
-  const now = Date.now();
-  if (!startTs || (now - startTs) < LITE_SESSION_CYCLE_MS) return false;
-
-  safeSetStorage(LITE_CYCLE_START_KEY, String(now));
-  if (!currentUser) return false;
-
-  allowNextReload();
-  try { if (sb?.auth) await sb.auth.signOut(); } catch (_e) {}
-  clearCachedSession();
-  currentUser = null;
-  currentProfile = null;
-  renderAuthState();
-
-  const errEl = document.getElementById('authError');
-  if (errEl) {
-    errEl.textContent = `В лайт-версии сессия сбрасывается каждые ${LITE_SESSION_CYCLE_DAYS} дней. Войдите снова, чтобы продолжить.`;
-    errEl.classList.remove('hidden');
-  }
-  return true;
+  // Заглушка периодического сброса сессии в лайт-режиме
 }
 
 function checkLiteOrderQuota() {
-  if (!isLiteMode()) return { ok: true };
-  if (orders.length >= LITE_MAX_ORDERS) {
-    return {
-      ok: false,
-      message: `В лайт-версии можно хранить не более ${LITE_MAX_ORDERS} заказов (сейчас: ${orders.length}).`
-    };
-  }
-  return { ok: true };
+  return { ok: true, message: '' };
 }
 
-const DEFAULT_SUPABASE_URL = 'https://gsakpcbygcojtcezbdyb.supabase.co';
-const DEFAULT_SUPABASE_KEY = 'sb_publishable_qMLAjFNzd5OfCEeF8LHWaA_-Bv7Qnia';
-const INACTIVITY_LIMIT_MS = 30 * 24 * 60 * 60 * 1000;
-const DEFAULT_EMPLOYEE_PASS = '123456789';
-
-let sb=null, currentUser=null, currentProfile=null, employerProfile=null;
-let teamMembers=[], clientsDirectory=[];
-let authMode='login', currentTab='active', orders=[], executorPercent=70;
-let selectedOrderId=null, isLoadingData=false, isCreatingOrder=false;
-const busyOrderIds = new Set();
-
-function getShareLabels(order=null,overrideExecutorId=null) {
-  const employerId = order?.employer_id || getWorkspaceEmployerId() || currentProfile?.id || null;
-  const executorId = overrideExecutorId !== undefined && overrideExecutorId !== null
-    ? overrideExecutorId
+function getShareLabels(order, explicitAssigneeId = null) {
+  const employerId = order?.employer_id || getWorkspaceEmployerId();
+  const executorId = explicitAssigneeId !== null
+    ? explicitAssigneeId
     : (order?.taken_by_id || order?.assigned_to_id || null);
 
   if (employerId && executorId && String(employerId) === String(executorId)) {
@@ -2683,7 +2005,7 @@ function buildNavigatorUrls(address) {
   const q = encodeURIComponent(address);
   const webUrl = `https://yandex.ru/maps/?rtext=~${q}&rtt=auto`;
   const appUrl = `yandexnavi://map_search?text=${q}`;
-  return { universal: webUrl, yandex: webUrl, app: appUrl };
+  return { universal: webUrl, yandex: webUrl, app: appUrl, web: webUrl };
 }
 
 function openYandexNavigator(address,ev) {
