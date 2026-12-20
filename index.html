@@ -255,6 +255,10 @@
       overflow: hidden;
     }
 
+    .hidden {
+      display: none !important;
+    }
+
     @keyframes spinSlow {
       to { transform: rotate(360deg); }
     }
@@ -3165,6 +3169,10 @@
             : '';
         }
 
+        const photoCountBadge = (o.status === 'completed' && photos.length)
+          ? `<span class="text-[11px] px-2 py-0.5 rounded-full panel border font-medium">Фото: ${photos.length}</span>`
+          : '';
+
         const descHtml = (showDesc && o.description)
           ? `<p class="text-[11px] muted line-clamp-2 leading-relaxed">${escapeHtml(o.description)}</p>`
           : '';
@@ -3182,26 +3190,21 @@
           : '';
 
         const priceLabel = employerRole ? `${amt.toLocaleString()} ₽` : `${eShare.toLocaleString()} ₽`;
-        const cardCarouselHtml = (o.status === 'completed' && photos.length)
-          ? renderPhotoCarousel(photos, `card_carousel_${o.id}`, true)
-          : '';
 
         if (isRow) {
           return `
-            <div data-order-card-id="${o.id}" onclick="openOrderDetail('${o.id}', this)" class="m3-card-anim ${enterCls} surface rounded-xl border px-4 py-3 flex flex-col gap-2.5 cursor-pointer ${cardExtra}">
-              <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0 flex-1">
-                  <h3 class="font-semibold text-sm truncate">${escapeHtml(o.title)}</h3>
-                  ${badge}
-                  ${showDesc && o.description ? `<span class="text-xs muted truncate hidden md:inline">${escapeHtml(o.description)}</span>` : ''}
-                </div>
-                <div class="flex flex-wrap items-center gap-2.5">
-                  ${renderQuickDepartureBar(o, true)}
-                  <span class="font-bold text-sm whitespace-nowrap ${employerRole ? '' : 'text-exec'}">${priceLabel}</span>
-                  ${actionBtn}
-                </div>
+            <div data-order-card-id="${o.id}" onclick="openOrderDetail('${o.id}', this)" class="m3-card-anim ${enterCls} surface rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3 cursor-pointer ${cardExtra}">
+              <div class="flex items-center gap-3 min-w-0 flex-1">
+                <h3 class="font-semibold text-sm truncate">${escapeHtml(o.title)}</h3>
+                ${badge}
+                ${photoCountBadge}
+                ${showDesc && o.description ? `<span class="text-xs muted truncate hidden md:inline">${escapeHtml(o.description)}</span>` : ''}
               </div>
-              ${cardCarouselHtml}
+              <div class="flex flex-wrap items-center gap-2.5">
+                ${renderQuickDepartureBar(o, true)}
+                <span class="font-bold text-sm whitespace-nowrap ${employerRole ? '' : 'text-exec'}">${priceLabel}</span>
+                ${actionBtn}
+              </div>
             </div>
           `;
         }
@@ -3213,8 +3216,7 @@
                 <h3 class="font-semibold text-sm leading-snug line-clamp-2">${escapeHtml(o.title)}</h3>
                 <span class="font-bold text-sm whitespace-nowrap ${employerRole ? '' : 'text-exec'}">${priceLabel}</span>
               </div>
-              <div class="flex flex-wrap">${badge}</div>
-              ${cardCarouselHtml}
+              <div class="flex flex-wrap items-center gap-1.5">${badge}${photoCountBadge}</div>
               ${descHtml}
               ${splitHtml}
             </div>
