@@ -44,6 +44,15 @@
   </div>
 </div>
 
+<!-- кастомное всплывающее уведомление -->
+<div id="customToastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[70] w-[calc(100%-2rem)] max-w-md pointer-events-none hidden">
+  <div id="customToastBox" class="pointer-events-auto surface border rounded-2xl px-4 py-3.5 shadow-xl flex items-start justify-between gap-3 transition-all duration-200 opacity-0 translate-y-2">
+    <p id="customToastText" class="text-xs sm:text-sm font-medium leading-relaxed break-any"></p>
+    <button type="button" onclick="hideAppNotice()" aria-label="Закрыть уведомление"
+      class="w-7 h-7 rounded-full border panel flex items-center justify-center text-base leading-none cursor-pointer shrink-0">&times;</button>
+  </div>
+</div>
+
 <script>
 window.tailwind = window.tailwind || {};
 window.tailwind.config = { darkMode: 'class' };
@@ -146,18 +155,16 @@ html, body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  touch-action: manipulation;
+  touch-action: pan-y pinch-zoom;
   letter-spacing: 0.01em;
   overflow-x: hidden;
-  overscroll-behavior-y: none;
   max-width: 100vw;
   -webkit-text-size-adjust: 100%;
 }
 
 html.no-pull-refresh,
 body.no-pull-refresh {
-  overscroll-behavior: none !important;
-  overscroll-behavior-y: none !important;
+  overscroll-behavior-y: none;
 }
 
 * {
@@ -611,10 +618,10 @@ body.theme-dark .m3-card-anim:hover {
   <div id="topLoadingBar" class="hidden h-0.5 w-full overflow-hidden" style="background: rgba(67,85,185,0.16);">
     <div class="h-full w-1/3 animate-pulse" style="background: var(--accent);"></div>
   </div>
-  <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2 sm:gap-3">
+  <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2 sm:gap-3">
     <div id="appHeaderTitle" class="flex items-center gap-2 min-w-0 select-none cursor-default">
-      <img id="appHeaderLogo" src="./Без названия49_20261220173101(1).png" alt="Логотип"
-        class="h-8 w-auto max-w-[140px] rounded-lg object-contain shrink-0 select-none">
+      <img id="appHeaderLogo" src="./Без названия49_20261220122517(1).png" alt="Логотип"
+        class="h-10 sm:h-11 w-auto max-w-[190px] sm:max-w-[220px] rounded-xl object-contain shrink-0 select-none">
     </div>
 
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -1206,13 +1213,54 @@ function safeRemoveStorage(key) {
   try { window.localStorage.removeItem(key); } catch (_e) { delete memoryStorage[key]; }
 }
 
+let toastHideTimer = null;
+function showAppNotice(message, durationMs = 4200) {
+  const container = document.getElementById('customToastContainer');
+  const box = document.getElementById('customToastBox');
+  const textEl = document.getElementById('customToastText');
+  if (!container || !box || !textEl) return;
+
+  if (toastHideTimer) {
+    clearTimeout(toastHideTimer);
+    toastHideTimer = null;
+  }
+
+  textEl.textContent = String(message || '');
+  container.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    box.classList.remove('opacity-0', 'translate-y-2');
+    box.classList.add('opacity-100', 'translate-y-0');
+  });
+
+  toastHideTimer = setTimeout(() => {
+    hideAppNotice();
+  }, durationMs);
+}
+
+function hideAppNotice() {
+  const container = document.getElementById('customToastContainer');
+  const box = document.getElementById('customToastBox');
+  if (!container || !box) return;
+  if (toastHideTimer) {
+    clearTimeout(toastHideTimer);
+    toastHideTimer = null;
+  }
+  box.classList.remove('opacity-100', 'translate-y-0');
+  box.classList.add('opacity-0', 'translate-y-2');
+  setTimeout(() => {
+    if (box.classList.contains('opacity-0')) {
+      container.classList.add('hidden');
+    }
+  }, 200);
+}
+
 const DEFAULT_APP_MODE = 'full';
 const CAESAR_SHIFT = 3;
 const LITE_CODE_ENC = 'olwh'; // 'lite' со сдвигом +3
 const FULL_CODE_ENC = 'ixoo'; // 'full' со сдвигом +3
 
-const LOGO_LITE_FILE = 'Без названия49_20261220122517(1).png';
-const LOGO_FULL_FILE = 'Без названия49_20261220173101(1).png';
+const LOGO_LITE_FILE = 'Без названия49_20261220173101(1).png';
+const LOGO_FULL_FILE = 'Без названия49_20261220122517(1).png';
 
 const LITE_MAX_ORDERS = 10;
 const LITE_SESSION_CYCLE_DAYS = 15;
@@ -1590,45 +1638,6 @@ function syncPullToRefreshLock() {
   document.documentElement.classList.toggle('no-pull-refresh',locked);
   document.body.classList.toggle('no-pull-refresh',locked);
 }
-
-let ptrStartX=0, ptrStartY=0, ptrTracking=false;
-
-function findScrollableAncestor(target,deltaY) {
-  let el = target instanceof Element ? target : null;
-  while (el && el !== document.documentElement && el !== document.body) {
-    const style = window.getComputedStyle(el);
-    const overflowY = style.overflowY;
-    const isScrollableY = (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') && el.scrollHeight > el.clientHeight + 1;
-    if (isScrollableY) {
-      if (deltaY > 0 && el.scrollTop > 0) return el;
-      if (deltaY < 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1) return el;
-      return el;
-    }
-    el = el.parentElement;
-  }
-  return null;
-}
-
-document.addEventListener('touchstart',(e) => {
-  if (!hasUnsavedOrActiveState() || e.touches.length !== 1) { ptrTracking = false; return; }
-  ptrStartX = e.touches[0].clientX;
-  ptrStartY = e.touches[0].clientY;
-  ptrTracking = true;
-},{ passive: true });
-
-document.addEventListener('touchmove',(e) => {
-  if (!ptrTracking || !hasUnsavedOrActiveState() || e.touches.length !== 1) return;
-  const dx = e.touches[0].clientX - ptrStartX;
-  const dy = e.touches[0].clientY - ptrStartY;
-  if (Math.abs(dx) > Math.abs(dy) * 1.15) return;
-  if (dy > 4) {
-    const scrollBox = findScrollableAncestor(e.target,dy);
-    const atTop = scrollBox ? scrollBox.scrollTop <= 0 : window.scrollY <= 0;
-    if (atTop) e.preventDefault();
-  }
-},{ passive: false });
-
-document.addEventListener('touchend',() => { ptrTracking = false; },{ passive: true });
 
 function normalizeThemeMode(val) {
   if (val === 'light' || val === 'dark' || val === 'auto') return val;
@@ -2576,7 +2585,7 @@ async function handlePhotoFilesSelected(event) {
       return;
     }
     if (files.length > remaining) {
-      alert(`Доступно не более ${LITE_MAX_PHOTOS} фото на заказ. Будут добавлены первые ${remaining}. Для снятия ограничений купите полную версию.`);
+      showAppNotice(`Доступно не более ${LITE_MAX_PHOTOS} фото на заказ. Будут добавлены первые ${remaining}. Для снятия ограничений купите полную версию.`);
     }
     files.splice(remaining);
   }
@@ -2660,8 +2669,8 @@ async function confirmCompleteWithPhotos() {
       }).eq('id',id).eq('taken_by_id',currentUser.id).select().maybeSingle());
     }
 
-    if (error) return alert('Не удалось завершить заказ: ' + error.message);
-    if (!data) return alert('Завершить можно только взятый вами заказ');
+    if (error) return showAppNotice('Не удалось завершить заказ: ' + error.message);
+    if (!data) return showAppNotice('Завершить можно только взятый вами заказ');
 
     saveLocalOrderPhotos(id,photosToSave);
     const merged = mergeOrderWithLocalContacts({ ...data, completion_photos: photosToSave });
@@ -3399,7 +3408,7 @@ async function addOrCreateEmployee(e) {
 async function removeEmployee(empId) {
   if (!confirm('Убрать этого участника из списка?')) return;
   const{ error } = await sb.from('profiles').update({ employer_id: null }).eq('id',empId).eq('employer_id',currentProfile.id);
-  if (error) return alert('Ошибка: ' + error.message);
+  if (error) return showAppNotice('Ошибка: ' + error.message);
   await loadInitialData();
 }
 
@@ -3481,9 +3490,9 @@ function setCreateSubmitting(submitting) {
 async function createOrder(e) {
   e.preventDefault();
   if (isCreatingOrder) return;
-  if (!isEmployer()) return alert('Недостаточно прав для создания заказа');
+  if (!isEmployer()) return showAppNotice('Недостаточно прав для создания заказа');
   const quota = checkLiteOrderQuota();
-  if (!quota.ok) return alert(quota.message);
+  if (!quota.ok) return showAppNotice(quota.message);
 
   const titleInput = document.getElementById('orderTitle');
   const clientSelect = document.getElementById('orderClientSelect');
@@ -3536,7 +3545,7 @@ async function createOrder(e) {
       ({ data, error } = await sb.from('orders').insert(fallbackPayload).select().single());
     }
 
-    if (error) return alert('Ошибка создания: ' + error.message);
+    if (error) return showAppNotice('Ошибка создания: ' + error.message);
 
     if (data) {
       if (customerName && !isLiteMode()) upsertClientToWorkspace(currentProfile.id,customerName,customerPhone);
@@ -3662,7 +3671,7 @@ async function confirmPauseOrder(e) {
       ({ data, error } = await sb.from('orders').update({ status: 'paused' }).eq('id',id).select().maybeSingle());
     }
 
-    if (error) return alert('Не удалось приостановить заказ: ' + error.message);
+    if (error) return showAppNotice('Не удалось приостановить заказ: ' + error.message);
     saveLocalOrderMeta(id,{ pause_reason: reason });
     if (data) {
       orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts({ ...data, pause_reason: reason }) : o);
@@ -3696,7 +3705,7 @@ async function resumePausedOrder(id) {
       ({ data, error } = await sb.from('orders').update({ status: nextStatus }).eq('id',id).eq('status','paused').select().maybeSingle());
     }
 
-    if (error) return alert('Не удалось возобновить заказ: ' + error.message);
+    if (error) return showAppNotice('Не удалось возобновить заказ: ' + error.message);
     saveLocalOrderMeta(id,{ pause_reason: '' });
     if (data) orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts({ ...data, pause_reason: '' }) : o);
     loadInitialData({ skipProfileCheck: true, silent: true });
@@ -3713,7 +3722,7 @@ async function setCancelledStatus(id) {
   setOrderBusy(key,true);
   try {
     const{ data, error } = await sb.from('orders').update({ status: 'cancelled' }).eq('id',id).select().maybeSingle();
-    if (error) return alert('Не удалось отменить заказ: ' + error.message);
+    if (error) return showAppNotice('Не удалось отменить заказ: ' + error.message);
     if (data) orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts(data) : o);
     loadInitialData({ skipProfileCheck: true, silent: true });
   } finally {
@@ -3742,8 +3751,8 @@ async function takeOrder(id) {
       }).eq('id',id).eq('status','open').select().maybeSingle());
     }
 
-    if (error) return alert('Не удалось взять заказ: ' + error.message);
-    if (!data) return alert('Этот заказ уже занят или недоступен');
+    if (error) return showAppNotice('Не удалось взять заказ: ' + error.message);
+    if (!data) return showAppNotice('Этот заказ уже занят или недоступен');
     clearLocalOrderAssignee(id);
     orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts({ ...data, assigned_to_id: null, assigned_to_name: null }) : o);
     loadInitialData({ skipProfileCheck: true, silent: true });
@@ -3763,7 +3772,7 @@ async function declineAssignedOrder(id) {
       data = orders.find(o => String(o.id) === key) || null;
       error = null;
     }
-    if (error) return alert('Не удалось отклонить заказ: ' + error.message);
+    if (error) return showAppNotice('Не удалось отклонить заказ: ' + error.message);
     clearLocalOrderAssignee(id);
     orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts({ ...o, ...(data || {}), assigned_to_id: null, assigned_to_name: null }) : o);
     loadInitialData({ skipProfileCheck: true, silent: true });
@@ -3775,7 +3784,7 @@ async function declineAssignedOrder(id) {
 async function reclaimOrder(id) {
   const key = String(id);
   if (busyOrderIds.has(key)) return;
-  if (!isEmployer()) return alert('Недостаточно прав для этого действия');
+  if (!isEmployer()) return showAppNotice('Недостаточно прав для этого действия');
   if (!confirm('Снять назначение и вернуть заказ в свободные?')) return;
   setOrderBusy(key,true);
   try {
@@ -3783,8 +3792,8 @@ async function reclaimOrder(id) {
       status: 'open', taken_by_id: null, taken_by_name: null
     }).eq('id',id).eq('status','taken').eq('employer_id',currentProfile.id).select().maybeSingle();
 
-    if (error) return alert('Не удалось обновить заказ: ' + error.message);
-    if (!data) return alert('Заказ уже не в статусе «Занят»');
+    if (error) return showAppNotice('Не удалось обновить заказ: ' + error.message);
+    if (!data) return showAppNotice('Заказ уже не в статусе «Занят»');
     orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts(data) : o);
     loadInitialData({ skipProfileCheck: true, silent: true });
   } finally {
@@ -3801,8 +3810,8 @@ async function releaseOrder(id) {
       status: 'open', taken_by_id: null, taken_by_name: null
     }).eq('id',id).eq('status','taken').eq('taken_by_id',currentUser.id).select().maybeSingle();
 
-    if (error) return alert('Не удалось вернуть заказ: ' + error.message);
-    if (!data) return alert('Вернуть можно только заказ, который взят вами');
+    if (error) return showAppNotice('Не удалось вернуть заказ: ' + error.message);
+    if (!data) return showAppNotice('Вернуть можно только заказ, который взят вами');
     orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts(data) : o);
     loadInitialData({ skipProfileCheck: true, silent: true });
   } finally {
@@ -3817,10 +3826,10 @@ async function completeOrder(id) {
 }
 
 async function deleteCompletedOrder(id) {
-  if (!isEmployer()) return alert('Недостаточно прав для удаления заказа');
+  if (!isEmployer()) return showAppNotice('Недостаточно прав для удаления заказа');
   if (!confirm('Удалить этот заказ из списка завершённых?')) return;
   const{ error } = await sb.from('orders').delete().eq('id',id).in('status',['completed','cancelled']).eq('employer_id',currentProfile.id);
-  if (error) return alert('Не удалось удалить заказ: ' + error.message);
+  if (error) return showAppNotice('Не удалось удалить заказ: ' + error.message);
   saveLocalOrderPhotos(id,[]);
   if (String(selectedOrderId) === String(id)) closeModal('orderDetailModal');
   loadInitialData();
@@ -3931,7 +3940,7 @@ function populateAssigneeSelect() {
 function openCreateModal() {
   if (!isEmployer()) return;
   const quota = checkLiteOrderQuota();
-  if (!quota.ok) return alert(quota.message);
+  if (!quota.ok) return showAppNotice(quota.message);
   clearModalTimer('createModal');
   populateClientSelect();
   populateAssigneeSelect();
@@ -4398,6 +4407,7 @@ document.addEventListener('keydown',(e) => {
   }
 
   if (e.key === 'Escape') {
+    hideAppNotice();
     ['orderDetailModal','photoReportModal','pauseReasonModal','createModal','settingsModal','devSettingsModal','clientsFullScreen','financeFullScreen'].forEach(id => {
       const el = document.getElementById(id);
       if (el && !el.classList.contains('hidden')) {
