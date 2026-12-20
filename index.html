@@ -612,6 +612,49 @@ body.theme-dark .m3-card-anim:hover {
   width: 100%;
   scroll-snap-align: start;
 }
+
+/* Шапка с логотипом в лайт и полной версиях */
+.brand-logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-height: 56px;
+}
+
+.brand-logo-img {
+  display: block;
+  width: auto;
+  height: 46px;
+  max-height: 52px;
+  max-width: 190px;
+  object-fit: contain;
+  object-position: left center;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+@media (min-width: 640px) {
+  .brand-logo-img {
+    height: 52px;
+    max-height: 56px;
+    max-width: 230px;
+  }
+}
+
+.brand-logo-lite-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  background-color: var(--tonal-bg);
+  color: var(--tonal-text);
+  line-height: 1.2;
+}
 </style>
 </head>
 <body class="min-h-screen">
@@ -621,9 +664,10 @@ body.theme-dark .m3-card-anim:hover {
     <div class="h-full w-1/3 animate-pulse" style="background: var(--accent);"></div>
   </div>
   <div class="max-w-5xl mx-auto px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 sm:gap-3">
-    <div id="appHeaderTitle" class="flex-1 min-w-0 flex items-center select-none cursor-default">
-      <img id="appHeaderLogo" src="./Без названия49_20261220122517(1).png" alt="Логотип"
-        class="w-auto h-12 sm:h-14 max-w-full object-contain object-left block select-none">
+    <div id="appHeaderTitle" class="brand-logo-wrap flex-1 min-w-0 select-none cursor-default">
+      <img id="appHeaderLogo" src="./Без названия49_20261220122517(1).png" alt="Мой заказ"
+        class="brand-logo-img">
+      <span id="appHeaderLiteBadge" class="brand-logo-lite-badge hidden">lite</span>
     </div>
 
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -1346,6 +1390,12 @@ function applyAppModeUI() {
   const logoEl = document.getElementById('appHeaderLogo');
   if (logoEl) {
     logoEl.src = getLogoSrcForMode();
+    logoEl.alt = isLiteMode() ? 'Мой заказ lite' : 'Мой заказ';
+  }
+
+  const liteBadge = document.getElementById('appHeaderLiteBadge');
+  if (liteBadge) {
+    liteBadge.classList.toggle('hidden', !isLiteMode());
   }
 
   const banner = document.getElementById('liteInfoBanner');
