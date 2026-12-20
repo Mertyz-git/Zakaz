@@ -8,16 +8,16 @@
   <title>Мой заказ</title>
   <!-- Скрытое модальное окно: Настройки разработчика -->
   <div id="devSettingsModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closeModal('devSettingsModal')">
-    <div class="surface rounded-2xl max-w-lg w-full p-6 border space-y-4 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
-      <div class="flex justify-between items-center border-b pb-3" style="border-color: var(--border);">
+    <div class="surface rounded-2xl max-w-lg w-full border flex flex-col max-h-[90dvh] overflow-hidden" onclick="event.stopPropagation()">
+      <div class="shrink-0 flex justify-between items-center border-b px-6 pt-5 pb-3" style="border-color: var(--border);">
         <div>
           <h3 class="font-bold text-lg">Настройки разработчика</h3>
           <p class="text-[11px] muted">Подключение к Supabase</p>
         </div>
-        <button type="button" onclick="closeModal('devSettingsModal')" class="w-8 h-8 rounded-lg border panel flex items-center justify-center text-xl cursor-pointer">&times;</button>
+        <button type="button" onclick="closeModal('devSettingsModal')" class="w-8 h-8 rounded-lg border panel flex items-center justify-center text-xl cursor-pointer shrink-0">&times;</button>
       </div>
 
-      <div id="settingsConnPane" class="space-y-3">
+      <div id="settingsConnPane" class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-3" style="overscroll-behavior: contain;">
         <div id="connStatus" class="text-xs muted flex items-center gap-1.5">
           <span class="w-2 h-2 rounded-full bg-slate-400"></span> Подключение...
         </div>
@@ -314,8 +314,9 @@
       #orderDetailModal > div,
       #createModal > div,
       #settingsModal > div,
-      #photoReportModal > div {
-        padding: 1rem !important;
+      #devSettingsModal > div,
+      #photoReportModal > div,
+      #pauseReasonModal > div {
         max-height: 94dvh !important;
       }
     }
@@ -593,7 +594,8 @@
     #settingsModal,
     #devSettingsModal,
     #photoReportModal,
-    #photoLightboxModal {
+    #photoLightboxModal,
+    #pauseReasonModal {
       opacity: 0;
       transition: opacity 220ms var(--m3-ease-standard);
     }
@@ -603,7 +605,8 @@
     #settingsModal.m3-modal-open,
     #devSettingsModal.m3-modal-open,
     #photoReportModal.m3-modal-open,
-    #photoLightboxModal.m3-modal-open {
+    #photoLightboxModal.m3-modal-open,
+    #pauseReasonModal.m3-modal-open {
       opacity: 1;
     }
 
@@ -611,7 +614,8 @@
     #settingsModal > div,
     #devSettingsModal > div,
     #photoReportModal > div,
-    #photoLightboxModal > div {
+    #photoLightboxModal > div,
+    #pauseReasonModal > div {
       opacity: 0;
       transform: translateY(12px) scale(0.95);
       transition: transform 260ms var(--m3-ease-decel), opacity 190ms var(--m3-ease-decel);
@@ -621,7 +625,8 @@
     #settingsModal.m3-modal-open > div,
     #devSettingsModal.m3-modal-open > div,
     #photoReportModal.m3-modal-open > div,
-    #photoLightboxModal.m3-modal-open > div {
+    #photoLightboxModal.m3-modal-open > div,
+    #pauseReasonModal.m3-modal-open > div {
       opacity: 1;
       transform: translateY(0) scale(1);
     }
@@ -630,7 +635,8 @@
     #settingsModal:not(.m3-modal-open) > div,
     #devSettingsModal:not(.m3-modal-open) > div,
     #photoReportModal:not(.m3-modal-open) > div,
-    #photoLightboxModal:not(.m3-modal-open) > div {
+    #photoLightboxModal:not(.m3-modal-open) > div,
+    #pauseReasonModal:not(.m3-modal-open) > div {
       opacity: 0;
       transform: translateY(8px) scale(0.96);
       transition: transform 190ms var(--m3-ease-accel), opacity 170ms var(--m3-ease-accel);
@@ -806,25 +812,73 @@
 
   <!-- Попап заказа -->
   <div id="orderDetailModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4" style="overscroll-behavior: contain;" onclick="if(event.target===this) closeModal('orderDetailModal')">
-    <div class="surface rounded-2xl max-w-xl w-full p-6 border space-y-4 max-h-[90vh] overflow-y-auto" style="overscroll-behavior: contain;" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between gap-3 border-b pb-3" style="border-color: var(--border);">
+    <div class="surface rounded-2xl max-w-xl w-full border flex flex-col max-h-[90dvh] overflow-hidden" onclick="event.stopPropagation()">
+      <div class="shrink-0 flex items-center justify-between gap-3 border-b px-6 pt-5 pb-3" style="border-color: var(--border);">
         <span class="text-sm font-semibold muted">Детали заказа</span>
         <button type="button" onclick="closeModal('orderDetailModal')"
-          class="w-8 h-8 rounded-lg border panel flex items-center justify-center text-xl cursor-pointer">
+          class="w-8 h-8 rounded-lg border panel flex items-center justify-center text-xl cursor-pointer shrink-0">
           &times;
         </button>
       </div>
-      <div id="orderDetailContent" class="flex flex-col justify-between gap-5"></div>
+      <div id="orderDetailContent" class="flex-1 min-h-0 overflow-y-auto px-6 py-4 flex flex-col justify-between gap-5" style="overscroll-behavior: contain;"></div>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Причина паузы заказа -->
+  <div id="pauseReasonModal" class="fixed inset-0 bg-black/65 z-50 hidden items-center justify-center p-4" style="overscroll-behavior: contain;" onclick="if(event.target===this) closePauseReasonModal()">
+    <div class="surface rounded-2xl max-w-md w-full border flex flex-col max-h-[90dvh] overflow-hidden" onclick="event.stopPropagation()">
+      <div class="shrink-0 flex items-center justify-between gap-3 border-b px-6 pt-5 pb-3" style="border-color: var(--border);">
+        <div class="min-w-0">
+          <h3 class="font-bold text-lg">Причина паузы</h3>
+          <p id="pauseReasonOrderTitle" class="text-xs muted truncate max-w-xs"></p>
+        </div>
+        <button type="button" onclick="closePauseReasonModal()" class="w-8 h-8 rounded-lg border panel flex items-center justify-center text-xl cursor-pointer shrink-0">&times;</button>
+      </div>
+
+      <form onsubmit="confirmPauseOrder(event)" class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-3.5" style="overscroll-behavior: contain;">
+        <div class="space-y-1.5">
+          <div class="text-xs font-medium muted">Быстрый выбор</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="selectPausePreset('Идёт заказ запчастей')"
+              class="px-3 py-1.5 rounded-full border page-bg hover:border-indigo-400 text-xs font-medium cursor-pointer transition">
+              Идёт заказ запчастей
+            </button>
+            <button type="button" onclick="selectPausePreset('Ожидание согласования с заказчиком')"
+              class="px-3 py-1.5 rounded-full border panel text-xs font-medium cursor-pointer transition">
+              Согласование с заказчиком
+            </button>
+            <button type="button" onclick="selectPausePreset('Ожидание доставки')"
+              class="px-3 py-1.5 rounded-full border panel text-xs font-medium cursor-pointer transition">
+              Ожидание доставки
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium muted mb-1">Причина паузы (свой вариант)</label>
+          <input id="pauseReasonInput" type="text" required placeholder="Например, Идёт заказ запчастей"
+            class="w-full px-3.5 py-2.5 rounded-xl border input-field text-sm outline-none transition" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closePauseReasonModal()" class="px-4 py-2 text-sm rounded-xl border panel cursor-pointer">Отмена</button>
+          <button id="submitPauseReasonBtn" type="submit"
+            class="px-5 py-2 text-sm rounded-xl border btn-accent font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">
+            <span id="submitPauseReasonSpinner" class="hidden spinner"></span>
+            <span id="submitPauseReasonText">Поставить на паузу</span>
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
   <!-- Полноэкранный просмотр фотоотчёта (жест масштабирования, перемещения и свайп) -->
   <div id="photoLightboxModal" class="fixed inset-0 bg-black/90 z-[60] hidden items-center justify-center p-3 sm:p-6" style="overscroll-behavior: contain;" onclick="if(event.target===this) closePhotoLightbox()">
-    <div class="w-full max-w-4xl max-h-[94dvh] flex flex-col gap-3" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between gap-3 text-white">
+    <div class="w-full max-w-4xl max-h-[94dvh] flex flex-col gap-3 overflow-hidden" onclick="event.stopPropagation()">
+      <div class="shrink-0 flex items-center justify-between gap-3 text-white">
         <span id="lightboxCounter" class="text-xs sm:text-sm font-semibold px-3 py-1 rounded-full bg-white/15">1 / 1</span>
         <button type="button" onclick="closePhotoLightbox()"
-          class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-xl leading-none transition cursor-pointer"
+          class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-xl leading-none transition cursor-pointer shrink-0"
           aria-label="Закрыть">&times;</button>
       </div>
 
@@ -847,62 +901,73 @@
 
   <!-- Модальное окно: Фотоотчёт при завершении заказа -->
   <div id="photoReportModal" class="fixed inset-0 bg-black/65 z-50 hidden items-center justify-center p-4" style="overscroll-behavior: contain;" onclick="if(event.target===this) closePhotoReportModal()">
-    <div class="surface rounded-2xl max-w-lg w-full p-6 border space-y-4 max-h-[90vh] overflow-y-auto" style="overscroll-behavior: contain;" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between gap-3 border-b pb-3" style="border-color: var(--border);">
-        <div>
+    <div class="surface rounded-2xl max-w-lg w-full border flex flex-col max-h-[90dvh] overflow-hidden" onclick="event.stopPropagation()">
+      <div class="shrink-0 flex items-center justify-between gap-3 border-b px-6 pt-5 pb-3" style="border-color: var(--border);">
+        <div class="min-w-0">
           <h3 class="font-bold text-lg">Фотоотчёт для завершения</h3>
           <p id="photoReportOrderTitle" class="text-xs muted truncate max-w-xs"></p>
         </div>
-        <button type="button" onclick="closePhotoReportModal()" class="w-8 h-8 rounded-lg border panel flex items-center justify-center text-xl cursor-pointer">&times;</button>
+        <button type="button" onclick="closePhotoReportModal()" class="w-8 h-8 rounded-lg border panel flex items-center justify-center text-xl cursor-pointer shrink-0">&times;</button>
       </div>
 
-      <input id="cameraPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoFilesSelected(event)" />
-      <input id="galleryPhotoInput" type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoFilesSelected(event)" />
+      <div class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4" style="overscroll-behavior: contain;">
+        <input id="cameraPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoFilesSelected(event)" />
+        <input id="galleryPhotoInput" type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoFilesSelected(event)" />
 
-      <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" onclick="document.getElementById('cameraPhotoInput').click()"
-          class="py-2.5 px-3 rounded-xl border btn-accent text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-          <span>Камера</span>
-        </button>
-        <button type="button" onclick="document.getElementById('galleryPhotoInput').click()"
-          class="py-2.5 px-3 rounded-xl border page-bg hover:border-indigo-400 text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-          <span>Галерея</span>
-        </button>
-      </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="document.getElementById('cameraPhotoInput').click()"
+            class="py-2.5 px-3 rounded-xl border btn-accent text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span>Камера</span>
+          </button>
+          <button type="button" onclick="document.getElementById('galleryPhotoInput').click()"
+            class="py-2.5 px-3 rounded-xl border page-bg hover:border-indigo-400 text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span>Галерея</span>
+          </button>
+        </div>
 
-      <div id="photoReportStatus" class="text-xs muted">Добавьте хотя бы одно фото, чтобы завершить заказ.</div>
+        <div id="photoReportStatus" class="text-xs muted">Добавьте хотя бы одно фото, чтобы завершить заказ.</div>
 
-      <div id="photoReportPreviewGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+        <div id="photoReportPreviewGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
 
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closePhotoReportModal()" class="px-4 py-2 text-sm rounded-xl border panel cursor-pointer">Отмена</button>
-        <button id="submitPhotoReportBtn" type="button" onclick="confirmCompleteWithPhotos()" disabled
-          class="px-5 py-2 text-sm rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">
-          <span id="submitPhotoReportSpinner" class="hidden spinner"></span>
-          <span id="submitPhotoReportText">Завершить с фото</span>
-        </button>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closePhotoReportModal()" class="px-4 py-2 text-sm rounded-xl border panel cursor-pointer">Отмена</button>
+          <button id="submitPhotoReportBtn" type="button" onclick="confirmCompleteWithPhotos()" disabled
+            class="px-5 py-2 text-sm rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">
+            <span id="submitPhotoReportSpinner" class="hidden spinner"></span>
+            <span id="submitPhotoReportText">Завершить с фото</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- Модальное окно: Создать заказ (только работодатель) -->
   <div id="createModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4" style="overscroll-behavior: contain;">
-    <div class="surface rounded-2xl max-w-md w-full p-6 border space-y-4 max-h-[90vh] overflow-y-auto" style="overscroll-behavior: contain;">
-      <div class="flex justify-between items-center">
+    <div class="surface rounded-2xl max-w-md w-full border flex flex-col max-h-[90dvh] overflow-hidden">
+      <div class="shrink-0 flex justify-between items-center border-b px-6 pt-5 pb-3" style="border-color: var(--border);">
         <h3 class="font-bold text-lg">Новый заказ</h3>
-        <button type="button" onclick="closeModal('createModal')" class="w-8 h-8 rounded-lg border panel flex items-center justify-center text-xl cursor-pointer">&times;</button>
+        <button type="button" onclick="closeModal('createModal')" class="w-8 h-8 rounded-lg border panel flex items-center justify-center text-xl cursor-pointer shrink-0">&times;</button>
       </div>
-      <form onsubmit="createOrder(event)" class="space-y-3.5">
+      <form onsubmit="createOrder(event)" class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-3.5" style="overscroll-behavior: contain;">
         <div>
           <label class="block text-xs font-medium muted mb-1">Название</label>
           <input id="orderTitle" required type="text" placeholder="Например, Доставка посылки"
+            class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition" />
+        </div>
+        <div class="space-y-1.5">
+          <label class="block text-xs font-medium muted">Заказчик (из списка или вписать вручную)</label>
+          <select id="orderClientSelect" onchange="handleOrderClientSelectChange(this.value)"
+            class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition cursor-pointer">
+            <option value="">— Выбрать из сохранённых заказчиков —</option>
+          </select>
+          <input id="orderClientName" type="text" placeholder="Или впишите имя / компанию заказчика вручную"
             class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition" />
         </div>
         <div>
@@ -951,171 +1016,199 @@
 
   <!-- Модальное окно: Настройки -->
   <div id="settingsModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4" style="overscroll-behavior: contain;">
-    <div class="surface rounded-2xl max-w-2xl w-full p-6 border space-y-4 max-h-[90vh] overflow-y-auto" style="overscroll-behavior: contain;">
-      <div class="flex justify-between items-center">
+    <div class="surface rounded-2xl max-w-2xl w-full border flex flex-col max-h-[90dvh] overflow-hidden">
+      <div class="shrink-0 flex justify-between items-center border-b px-6 pt-5 pb-3" style="border-color: var(--border);">
         <h3 class="font-bold text-lg">Настройки</h3>
-        <button type="button" onclick="closeModal('settingsModal')" class="w-8 h-8 rounded-lg border panel flex items-center justify-center text-xl cursor-pointer">&times;</button>
+        <button type="button" onclick="closeModal('settingsModal')" class="w-8 h-8 rounded-lg border panel flex items-center justify-center text-xl cursor-pointer shrink-0">&times;</button>
       </div>
 
-      <div id="settingsTabBar" class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 p-1.5 rounded-xl border panel text-xs">
-        <button id="sTabView" type="button" onclick="switchSettingsTab('view')" class="flex-1 py-1.5 px-2.5 font-semibold rounded-lg page-bg border cursor-pointer text-center">Вид</button>
-        <button id="sTabTeam" type="button" onclick="switchSettingsTab('team')" class="flex-1 py-1.5 px-2.5 font-medium rounded-lg muted cursor-pointer text-center hidden">Исполнители</button>
-        <button id="sTabStats" type="button" onclick="switchSettingsTab('stats')" class="flex-1 py-1.5 px-2.5 font-medium rounded-lg muted cursor-pointer text-center">Финансы</button>
-      </div>
-
-      <!-- Вкладка 1: Вид -->
-      <div id="settingsViewPane" class="space-y-4">
-        <div class="border rounded-xl panel p-4 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-semibold text-xs">Тема оформления</span>
-            <span id="themeActiveHint" class="text-[11px] muted">Авто</span>
-          </div>
-          <div class="grid grid-cols-3 gap-2">
-            <button id="themeAuto" type="button" onclick="setThemeMode('auto')"
-              class="py-2.5 px-2.5 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-              <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-white to-indigo-500 border border-slate-400 shrink-0"></span>
-              <span>Авто</span>
-            </button>
-            <button id="themeLight" type="button" onclick="setThemeMode('light')"
-              class="py-2.5 px-2.5 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-              <span class="w-2.5 h-2.5 rounded-full bg-white border border-slate-400 shrink-0"></span>
-              <span>Светлая</span>
-            </button>
-            <button id="themeDark" type="button" onclick="setThemeMode('dark')"
-              class="py-2.5 px-2.5 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-              <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 border border-indigo-300 shrink-0"></span>
-              <span>Тёмная</span>
-            </button>
-          </div>
+      <div class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4" style="overscroll-behavior: contain;">
+        <div id="settingsTabBar" class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 p-1.5 rounded-xl border panel text-xs">
+          <button id="sTabView" type="button" onclick="switchSettingsTab('view')" class="flex-1 py-1.5 px-2.5 font-semibold rounded-lg page-bg border cursor-pointer text-center">Вид</button>
+          <button id="sTabClients" type="button" onclick="switchSettingsTab('clients')" class="flex-1 py-1.5 px-2.5 font-medium rounded-lg muted cursor-pointer text-center">Заказчики</button>
+          <button id="sTabTeam" type="button" onclick="switchSettingsTab('team')" class="flex-1 py-1.5 px-2.5 font-medium rounded-lg muted cursor-pointer text-center hidden">Исполнители</button>
+          <button id="sTabStats" type="button" onclick="switchSettingsTab('stats')" class="flex-1 py-1.5 px-2.5 font-medium rounded-lg muted cursor-pointer text-center">Финансы</button>
         </div>
 
-        <div class="border rounded-xl panel p-4 space-y-3">
-          <div class="font-semibold text-xs">Формат отображения заказов</div>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="layoutTiles" type="button" onclick="setLayoutMode('tiles')"
-              class="py-2.5 px-3 rounded-xl border text-xs transition cursor-pointer">Плитки</button>
-            <button id="layoutRow" type="button" onclick="setLayoutMode('row')"
-              class="py-2.5 px-3 rounded-xl border text-xs transition cursor-pointer">Строка</button>
+        <!-- Вкладка 1: Вид -->
+        <div id="settingsViewPane" class="space-y-4">
+          <div class="border rounded-xl panel p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-xs">Тема оформления</span>
+              <span id="themeActiveHint" class="text-[11px] muted">Авто</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button id="themeAuto" type="button" onclick="setThemeMode('auto')"
+                class="py-2.5 px-2.5 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-white to-indigo-500 border border-slate-400 shrink-0"></span>
+                <span>Авто</span>
+              </button>
+              <button id="themeLight" type="button" onclick="setThemeMode('light')"
+                class="py-2.5 px-2.5 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <span class="w-2.5 h-2.5 rounded-full bg-white border border-slate-400 shrink-0"></span>
+                <span>Светлая</span>
+              </button>
+              <button id="themeDark" type="button" onclick="setThemeMode('dark')"
+                class="py-2.5 px-2.5 rounded-xl border text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 border border-indigo-300 shrink-0"></span>
+                <span>Тёмная</span>
+              </button>
+            </div>
           </div>
 
-          <div class="grid sm:grid-cols-2 gap-2.5 pt-1 text-xs">
-            <button type="button" onclick="toggleDisplayOption('desc')"
-              class="flex items-center justify-between page-bg px-3.5 py-2.5 rounded-xl border transition text-left cursor-pointer">
-              <span>Показывать описание</span>
-              <span id="toggleDescKnob" class="w-9 h-5 rounded-full p-0.5 transition-colors flex items-center bg-slate-400">
-                <span class="w-4 h-4 rounded-full bg-white shadow transition-transform"></span>
+          <div class="border rounded-xl panel p-4 space-y-3">
+            <div class="font-semibold text-xs">Формат отображения заказов</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="layoutTiles" type="button" onclick="setLayoutMode('tiles')"
+                class="py-2.5 px-3 rounded-xl border text-xs transition cursor-pointer">Плитки</button>
+              <button id="layoutRow" type="button" onclick="setLayoutMode('row')"
+                class="py-2.5 px-3 rounded-xl border text-xs transition cursor-pointer">Строка</button>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-2.5 pt-1 text-xs">
+              <button type="button" onclick="toggleDisplayOption('desc')"
+                class="flex items-center justify-between page-bg px-3.5 py-2.5 rounded-xl border transition text-left cursor-pointer">
+                <span>Показывать описание</span>
+                <span id="toggleDescKnob" class="w-9 h-5 rounded-full p-0.5 transition-colors flex items-center bg-slate-400">
+                  <span class="w-4 h-4 rounded-full bg-white shadow transition-transform"></span>
+                </span>
+              </button>
+
+              <button type="button" onclick="toggleDisplayOption('split')"
+                class="flex items-center justify-between page-bg px-3.5 py-2.5 rounded-xl border transition text-left cursor-pointer">
+                <span id="toggleSplitLabel">Показывать доход / доли</span>
+                <span id="toggleSplitKnob" class="w-9 h-5 rounded-full p-0.5 transition-colors flex items-center bg-slate-400">
+                  <span class="w-4 h-4 rounded-full bg-white shadow transition-transform"></span>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Регулирование доли (доступно ТОЛЬКО работодателю) -->
+          <div id="splitSettingsBlock" class="hidden border rounded-xl panel p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-xs">Авторасчёт доли</span>
+              <span id="splitLabel" class="text-xs font-semibold px-2.5 py-1 rounded-full border page-bg">
+                70% исполнитель / 30% работодатель
               </span>
-            </button>
-
-            <button type="button" onclick="toggleDisplayOption('split')"
-              class="flex items-center justify-between page-bg px-3.5 py-2.5 rounded-xl border transition text-left cursor-pointer">
-              <span id="toggleSplitLabel">Показывать доход / доли</span>
-              <span id="toggleSplitKnob" class="w-9 h-5 rounded-full p-0.5 transition-colors flex items-center bg-slate-400">
-                <span class="w-4 h-4 rounded-full bg-white shadow transition-transform"></span>
-              </span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Регулирование доли (доступно ТОЛЬКО работодателю) -->
-        <div id="splitSettingsBlock" class="hidden border rounded-xl panel p-4 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-semibold text-xs">Авторасчёт доли</span>
-            <span id="splitLabel" class="text-xs font-semibold px-2.5 py-1 rounded-full border page-bg">
-              70% исполнитель / 30% работодатель
-            </span>
-          </div>
-          <input id="splitSlider" type="range" min="0" max="100" step="5" value="70"
-            oninput="previewSplit(this.value)" onchange="saveSplitPercent(this.value)"
-            class="m3-slider" style="--m3-progress: 70%;" />
-          <div class="flex justify-between text-[11px] muted">
-            <span>0% исполнителю</span>
-            <span>50 / 50</span>
-            <span>100% исполнителю</span>
-          </div>
-        </div>
-
-        <!-- Смена пароля -->
-        <div id="changePasswordBlock" class="hidden border rounded-xl panel p-4 space-y-2.5">
-          <div class="font-semibold text-xs">Сменить пароль</div>
-          <form onsubmit="changePassword(event)" class="flex gap-2">
-            <input id="newPasswordInput" type="password" minlength="6" required placeholder="Новый пароль (мин. 6 символов)"
-              class="flex-1 px-3 py-2 rounded-xl border input-field text-xs outline-none" />
-            <button type="submit" class="px-3.5 py-2 rounded-xl border btn-accent text-xs font-medium cursor-pointer whitespace-nowrap">
-              Сохранить
-            </button>
-          </form>
-          <div id="passwordMsg" class="text-[11px] hidden"></div>
-        </div>
-
-        <div class="border rounded-xl panel p-4 flex items-center justify-between gap-2 text-xs">
-          <div id="settingsUserInfo" class="muted">Не авторизован</div>
-          <button id="settingsLogoutBtn" type="button" onclick="logout()"
-            class="hidden px-3 py-1.5 rounded-lg border page-bg hover:text-red-500 transition cursor-pointer">
-            Выйти
-          </button>
-        </div>
-      </div>
-
-      <!-- Вкладка 2: Исполнители (только работодатель) -->
-      <div id="settingsTeamPane" class="hidden space-y-4">
-        <div class="border rounded-xl panel p-4 space-y-3">
-          <div class="font-semibold text-xs">Принять или создать исполнителя по почте</div>
-          <p class="text-[11px] muted leading-relaxed">
-            Если исполнитель уже зарегистрирован и свободен — он прикрепится к вам.
-            Если нет — создастся новый аккаунт со стандартным паролем <strong>123456789</strong> (его можно сменить в настройках).
-          </p>
-          <form onsubmit="addOrCreateEmployee(event)" class="space-y-2.5">
-            <input id="empEmail" type="email" required placeholder="Email исполнителя"
-              class="w-full px-3 py-2 rounded-xl border input-field text-xs outline-none" />
-            <input id="empName" type="text" placeholder="Имя (для нового аккаунта, необязательно)"
-              class="w-full px-3 py-2 rounded-xl border input-field text-xs outline-none" />
-            <div id="empMsg" class="text-xs hidden rounded-lg px-3 py-2 border"></div>
-            <button id="empSubmitBtn" type="submit"
-              class="w-full py-2.5 rounded-xl border btn-accent text-xs font-semibold cursor-pointer">
-              Принять / Создать исполнителя
-            </button>
-          </form>
-        </div>
-
-        <div class="border rounded-xl panel p-4 space-y-2">
-          <div class="text-xs font-semibold">Ваши исполнители</div>
-          <div id="teamList" class="text-xs space-y-2 max-h-52 overflow-y-auto muted"></div>
-        </div>
-      </div>
-
-      <!-- Вкладка 3: Финансы -->
-      <div id="settingsStatsPane" class="hidden space-y-3">
-        <div id="employerStatsBlock" class="space-y-3 hidden">
-          <div class="grid grid-cols-3 gap-2.5 text-center">
-            <div class="panel border rounded-xl p-3">
-              <div class="text-[11px] muted">Всего</div>
-              <div id="statTotal" class="font-bold text-sm mt-0.5">0 ₽</div>
             </div>
-            <div class="border rounded-xl p-3 stat-founder">
-              <div class="text-[11px] opacity-90">Работодателю</div>
-              <div id="statFounder" class="font-bold text-sm mt-0.5">0 ₽</div>
-            </div>
-            <div class="border rounded-xl p-3 stat-exec">
-              <div class="text-[11px] opacity-90">Исполнителям</div>
-              <div id="statExecutors" class="font-bold text-sm mt-0.5">0 ₽</div>
+            <input id="splitSlider" type="range" min="0" max="100" step="5" value="70"
+              oninput="previewSplit(this.value)" onchange="saveSplitPercent(this.value)"
+              class="m3-slider" style="--m3-progress: 70%;" />
+            <div class="flex justify-between text-[11px] muted">
+              <span>0% исполнителю</span>
+              <span>50 / 50</span>
+              <span>100% исполнителю</span>
             </div>
           </div>
-          <div class="border rounded-xl panel p-3.5">
-            <div class="text-xs font-semibold mb-2">По исполнителям</div>
-            <div id="executorBreakdown" class="text-xs muted space-y-1.5 max-h-40 overflow-y-auto"></div>
+
+          <!-- Смена пароля -->
+          <div id="changePasswordBlock" class="hidden border rounded-xl panel p-4 space-y-2.5">
+            <div class="font-semibold text-xs">Сменить пароль</div>
+            <form onsubmit="changePassword(event)" class="flex gap-2">
+              <input id="newPasswordInput" type="password" minlength="6" required placeholder="Новый пароль (мин. 6 символов)"
+                class="flex-1 px-3 py-2 rounded-xl border input-field text-xs outline-none" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl border btn-accent text-xs font-medium cursor-pointer whitespace-nowrap">
+                Сохранить
+              </button>
+            </form>
+            <div id="passwordMsg" class="text-[11px] hidden"></div>
+          </div>
+
+          <div class="border rounded-xl panel p-4 flex items-center justify-between gap-2 text-xs">
+            <div id="settingsUserInfo" class="muted">Не авторизован</div>
+            <button id="settingsLogoutBtn" type="button" onclick="logout()"
+              class="hidden px-3 py-1.5 rounded-lg border page-bg hover:text-red-500 transition cursor-pointer">
+              Выйти
+            </button>
           </div>
         </div>
 
-        <div id="employeeStatsBlock" class="space-y-3 hidden">
-          <div class="grid grid-cols-2 gap-2.5 text-center">
-            <div class="border rounded-xl p-4 stat-exec">
-              <div class="text-[11px] opacity-90">За этот месяц</div>
-              <div id="statMyMonth" class="font-bold text-lg mt-1">0 ₽</div>
+        <!-- Вкладка: Заказчики и рейтинг -->
+        <div id="settingsClientsPane" class="hidden space-y-4">
+          <div id="addClientFormBlock" class="border rounded-xl panel p-4 space-y-3">
+            <div class="font-semibold text-xs">Добавить заказчика в список</div>
+            <form onsubmit="handleAddClient(event)" class="grid sm:grid-cols-3 gap-2">
+              <input id="clientNameInput" type="text" required placeholder="Имя или компания"
+                class="px-3 py-2 rounded-xl border input-field text-xs outline-none" />
+              <input id="clientPhoneInput" type="tel" placeholder="Телефон (необязательно)"
+                class="px-3 py-2 rounded-xl border input-field text-xs outline-none" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl border btn-accent text-xs font-semibold cursor-pointer whitespace-nowrap">
+                + Добавить
+              </button>
+            </form>
+            <div id="clientMsg" class="text-xs hidden rounded-lg px-3 py-2 border"></div>
+          </div>
+
+          <div class="border rounded-xl panel p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold">Рейтинг заказчиков (кто чаще заказывает)</span>
+              <span id="regularClientBadgeHint" class="text-[11px] muted"></span>
             </div>
-            <div class="panel border rounded-xl p-4">
-              <div class="text-[11px] muted">Всего заработано</div>
-              <div id="statMyTotal" class="font-bold text-lg mt-1">0 ₽</div>
+            <div id="clientsRatingList" class="text-xs space-y-2 max-h-64 overflow-y-auto muted"></div>
+          </div>
+        </div>
+
+        <!-- Вкладка: Исполнители (только работодатель) -->
+        <div id="settingsTeamPane" class="hidden space-y-4">
+          <div class="border rounded-xl panel p-4 space-y-3">
+            <div class="font-semibold text-xs">Принять или создать исполнителя по почте</div>
+            <p class="text-[11px] muted leading-relaxed">
+              Если исполнитель уже зарегистрирован и свободен — он прикрепится к вам.
+              Если нет — создастся новый аккаунт со стандартным паролем <strong>123456789</strong> (его можно сменить в настройках).
+            </p>
+            <form onsubmit="addOrCreateEmployee(event)" class="space-y-2.5">
+              <input id="empEmail" type="email" required placeholder="Email исполнителя"
+                class="w-full px-3 py-2 rounded-xl border input-field text-xs outline-none" />
+              <input id="empName" type="text" placeholder="Имя (для нового аккаунта, необязательно)"
+                class="w-full px-3 py-2 rounded-xl border input-field text-xs outline-none" />
+              <div id="empMsg" class="text-xs hidden rounded-lg px-3 py-2 border"></div>
+              <button id="empSubmitBtn" type="submit"
+                class="w-full py-2.5 rounded-xl border btn-accent text-xs font-semibold cursor-pointer">
+                Принять / Создать исполнителя
+              </button>
+            </form>
+          </div>
+
+          <div class="border rounded-xl panel p-4 space-y-2">
+            <div class="text-xs font-semibold">Ваши исполнители</div>
+            <div id="teamList" class="text-xs space-y-2 max-h-52 overflow-y-auto muted"></div>
+          </div>
+        </div>
+
+        <!-- Вкладка: Финансы -->
+        <div id="settingsStatsPane" class="hidden space-y-3">
+          <div id="employerStatsBlock" class="space-y-3 hidden">
+            <div class="grid grid-cols-3 gap-2.5 text-center">
+              <div class="panel border rounded-xl p-3">
+                <div class="text-[11px] muted">Всего</div>
+                <div id="statTotal" class="font-bold text-sm mt-0.5">0 ₽</div>
+              </div>
+              <div class="border rounded-xl p-3 stat-founder">
+                <div class="text-[11px] opacity-90">Работодателю</div>
+                <div id="statFounder" class="font-bold text-sm mt-0.5">0 ₽</div>
+              </div>
+              <div class="border rounded-xl p-3 stat-exec">
+                <div class="text-[11px] opacity-90">Исполнителям</div>
+                <div id="statExecutors" class="font-bold text-sm mt-0.5">0 ₽</div>
+              </div>
+            </div>
+            <div class="border rounded-xl panel p-3.5">
+              <div class="text-xs font-semibold mb-2">По исполнителям</div>
+              <div id="executorBreakdown" class="text-xs muted space-y-1.5 max-h-40 overflow-y-auto"></div>
+            </div>
+          </div>
+
+          <div id="employeeStatsBlock" class="space-y-3 hidden">
+            <div class="grid grid-cols-2 gap-2.5 text-center">
+              <div class="border rounded-xl p-4 stat-exec">
+                <div class="text-[11px] opacity-90">За этот месяц</div>
+                <div id="statMyMonth" class="font-bold text-lg mt-1">0 ₽</div>
+              </div>
+              <div class="panel border rounded-xl p-4">
+                <div class="text-[11px] muted">Всего заработано</div>
+                <div id="statMyTotal" class="font-bold text-lg mt-1">0 ₽</div>
+              </div>
             </div>
           </div>
         </div>
@@ -1157,6 +1250,7 @@
     let currentProfile = null;
     let employerProfile = null;
     let teamMembers = [];
+    let clientsDirectory = [];
     let authMode = 'login';
     let currentTab = 'active';
     let orders = [];
@@ -1165,6 +1259,89 @@
     let isLoadingData = false;
     let isCreatingOrder = false;
     const busyOrderIds = new Set();
+
+    // === Обработка кнопки / жеста «Назад» (popstate) для модальных окон ===
+    const MODAL_IDS_TOP_FIRST = [
+      'photoLightboxModal',
+      'photoReportModal',
+      'pauseReasonModal',
+      'orderDetailModal',
+      'createModal',
+      'settingsModal',
+      'devSettingsModal'
+    ];
+    const modalHistoryStack = [];
+    let ignoreNextPopstate = false;
+
+    function isModalVisible(id) {
+      const el = document.getElementById(id);
+      return Boolean(el && !el.classList.contains('hidden'));
+    }
+
+    function getTopVisibleModalId() {
+      for (const id of MODAL_IDS_TOP_FIRST) {
+        if (isModalVisible(id)) return id;
+      }
+      return null;
+    }
+
+    function pushModalHistory(id) {
+      if (ignoreNextPopstate) return;
+      modalHistoryStack.push(id);
+      try {
+        window.history.pushState({ modalStack: [...modalHistoryStack] }, '');
+      } catch (_e) {}
+    }
+
+    function syncHistoryAfterManualClose(id) {
+      const idx = modalHistoryStack.lastIndexOf(id);
+      if (idx === -1) return;
+      const isTopEntry = idx === modalHistoryStack.length - 1;
+      modalHistoryStack.splice(idx, 1);
+      if (isTopEntry && window.history.state && Array.isArray(window.history.state.modalStack)) {
+        ignoreNextPopstate = true;
+        try {
+          window.history.back();
+        } catch (_e) {
+          ignoreNextPopstate = false;
+        }
+        setTimeout(() => {
+          ignoreNextPopstate = false;
+        }, 120);
+      }
+    }
+
+    function closeModalByIdFromBack(id) {
+      if (id === 'photoLightboxModal') {
+        closePhotoLightbox({ fromPopstate: true });
+      } else if (id === 'photoReportModal') {
+        closePhotoReportModal({ fromPopstate: true });
+      } else if (id === 'pauseReasonModal') {
+        closePauseReasonModal({ fromPopstate: true });
+      } else {
+        closeModal(id, { fromPopstate: true });
+      }
+    }
+
+    window.addEventListener('popstate', () => {
+      if (ignoreNextPopstate) {
+        ignoreNextPopstate = false;
+        return;
+      }
+
+      const topId = getTopVisibleModalId();
+      if (topId) {
+        if (modalHistoryStack.length > 0) {
+          modalHistoryStack.pop();
+        }
+        closeModalByIdFromBack(topId);
+        return;
+      }
+
+      if (modalHistoryStack.length > 0) {
+        modalHistoryStack.pop();
+      }
+    });
 
     // === Блокировка масштабирования страницы (кроме полноэкранного просмотра фото) ===
     function isInsideLightbox(target) {
@@ -1227,14 +1404,14 @@
       }
       if (currentUser) return true;
 
-      const modalIds = ['orderDetailModal', 'photoReportModal', 'createModal', 'settingsModal', 'devSettingsModal', 'photoLightboxModal'];
+      const modalIds = ['orderDetailModal', 'photoReportModal', 'pauseReasonModal', 'createModal', 'settingsModal', 'devSettingsModal', 'photoLightboxModal'];
       const hasOpenModal = modalIds.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
       });
       if (hasOpenModal) return true;
 
-      const formInputs = ['authEmail', 'authName', 'orderTitle', 'orderPhone', 'orderAddress', 'orderDesc', 'orderAmount', 'empEmail', 'empName', 'newPasswordInput'];
+      const formInputs = ['authEmail', 'authName', 'orderTitle', 'orderClientName', 'orderPhone', 'orderAddress', 'orderDesc', 'orderAmount', 'empEmail', 'empName', 'newPasswordInput', 'clientNameInput'];
       return formInputs.some(id => {
         const el = document.getElementById(id);
         return el && String(el.value || '').trim().length > 0;
@@ -1634,6 +1811,79 @@
     const LOCAL_CONTACTS_KEY = 'orders_local_contacts_v1';
     const LOCAL_ASSIGNEES_KEY = 'orders_local_assignees_v1';
     const LOCAL_PHOTOS_KEY = 'orders_completion_photos_v1';
+    const LOCAL_META_KEY = 'orders_local_meta_v1';
+    const LOCAL_CLIENTS_KEY = 'orders_clients_directory_v1';
+
+    function getLocalMetaMap() {
+      try {
+        return JSON.parse(safeGetStorage(LOCAL_META_KEY) || '{}') || {};
+      } catch (_e) {
+        return {};
+      }
+    }
+
+    function saveLocalOrderMeta(orderId, patch) {
+      if (!orderId) return;
+      try {
+        const map = getLocalMetaMap();
+        const key = String(orderId);
+        const prev = map[key] || {};
+        map[key] = {
+          customer_name: patch && Object.prototype.hasOwnProperty.call(patch, 'customer_name')
+            ? (patch.customer_name || '')
+            : (prev.customer_name || ''),
+          pause_reason: patch && Object.prototype.hasOwnProperty.call(patch, 'pause_reason')
+            ? (patch.pause_reason || '')
+            : (prev.pause_reason || '')
+        };
+        safeSetStorage(LOCAL_META_KEY, JSON.stringify(map));
+      } catch (_e) {}
+    }
+
+    function getLocalClientsMap() {
+      try {
+        return JSON.parse(safeGetStorage(LOCAL_CLIENTS_KEY) || '{}') || {};
+      } catch (_e) {
+        return {};
+      }
+    }
+
+    function getClientsForWorkspace(workspaceId) {
+      if (!workspaceId) return [];
+      const map = getLocalClientsMap();
+      const list = map[String(workspaceId)];
+      return Array.isArray(list) ? list : [];
+    }
+
+    function saveClientsForWorkspace(workspaceId, list) {
+      if (!workspaceId) return;
+      try {
+        const map = getLocalClientsMap();
+        map[String(workspaceId)] = Array.isArray(list) ? list : [];
+        safeSetStorage(LOCAL_CLIENTS_KEY, JSON.stringify(map));
+      } catch (_e) {}
+    }
+
+    function upsertClientToWorkspace(workspaceId, name, phone = '') {
+      const cleanName = String(name || '').trim();
+      if (!workspaceId || !cleanName) return null;
+      const list = getClientsForWorkspace(workspaceId);
+      const lower = cleanName.toLowerCase();
+      const existing = list.find(c => String(c.name || '').trim().toLowerCase() === lower);
+      if (existing) {
+        if (phone && !existing.phone) existing.phone = String(phone).trim();
+        saveClientsForWorkspace(workspaceId, list);
+        return existing;
+      }
+      const item = {
+        id: 'cl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name: cleanName,
+        phone: String(phone || '').trim()
+      };
+      list.unshift(item);
+      saveClientsForWorkspace(workspaceId, list);
+      return item;
+    }
 
     function getLocalPhotosMap() {
       try {
@@ -1719,10 +1969,17 @@
       const local = getLocalOrderContactsMap()[String(order.id)];
       const localAsg = getLocalAssigneesMap()[String(order.id)];
       const localPhotos = getLocalPhotosMap()[String(order.id)];
+      const localMeta = getLocalMetaMap()[String(order.id)];
       const hasRemoteAssigned = Object.prototype.hasOwnProperty.call(order, 'assigned_to_id');
       const remotePhotos = Array.isArray(order.completion_photos) ? order.completion_photos : [];
       return {
         ...order,
+        customer_name: (order.customer_name && String(order.customer_name).trim())
+          ? String(order.customer_name).trim()
+          : (localMeta?.customer_name || ''),
+        pause_reason: (order.pause_reason && String(order.pause_reason).trim())
+          ? String(order.pause_reason).trim()
+          : (localMeta?.pause_reason || ''),
         customer_phone: (order.customer_phone && String(order.customer_phone).trim())
           ? String(order.customer_phone).trim()
           : (local?.customer_phone || ''),
@@ -1752,7 +2009,7 @@
     const LB_MIN_SCALE = 1;
     const LB_MAX_SCALE = 5;
 
-    let lbGestureMode = null; // 'pan' | 'pinch' | 'swipe' | null
+    let lbGestureMode = null;
     let lbPanStartX = 0;
     let lbPanStartY = 0;
     let lbOriginTx = 0;
@@ -2075,8 +2332,10 @@
 
       const modal = document.getElementById('photoLightboxModal');
       if (!modal) return;
+      const wasHidden = modal.classList.contains('hidden');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      if (wasHidden) pushModalHistory('photoLightboxModal');
       syncPullToRefreshLock();
       requestAnimationFrame(() => {
         modal.classList.add('m3-modal-open');
@@ -2084,9 +2343,10 @@
       });
     }
 
-    function closePhotoLightbox() {
+    function closePhotoLightbox(opts = {}) {
       const modal = document.getElementById('photoLightboxModal');
       if (!modal) return;
+      const wasOpen = !modal.classList.contains('hidden');
       clearModalTimer('photoLightboxModal');
       resetLightboxTransform();
       modal.classList.remove('m3-modal-open');
@@ -2096,6 +2356,9 @@
         delete modalCloseTimers['photoLightboxModal'];
         syncPullToRefreshLock();
       }, 200);
+      if (wasOpen && !opts.fromPopstate) {
+        syncHistoryAfterManualClose('photoLightboxModal');
+      }
     }
 
     function stepPhotoLightbox(delta) {
@@ -2265,14 +2528,17 @@
 
       const modal = document.getElementById('photoReportModal');
       if (!modal) return;
+      const wasHidden = modal.classList.contains('hidden');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      if (wasHidden) pushModalHistory('photoReportModal');
       syncPullToRefreshLock();
       requestAnimationFrame(() => modal.classList.add('m3-modal-open'));
     }
 
-    function closePhotoReportModal() {
+    function closePhotoReportModal(opts = {}) {
       const modal = document.getElementById('photoReportModal');
+      const wasOpen = Boolean(modal && !modal.classList.contains('hidden'));
       pendingCompleteOrderId = null;
       draftPhotoReportList = [];
       syncPullToRefreshLock();
@@ -2283,6 +2549,9 @@
         modal.classList.remove('flex');
         syncPullToRefreshLock();
       }, 200);
+      if (wasOpen && !opts.fromPopstate) {
+        syncHistoryAfterManualClose('photoReportModal');
+      }
     }
 
     async function handlePhotoFilesSelected(event) {
@@ -2389,6 +2658,28 @@
         if (spinner) spinner.classList.add('hidden');
         if (btnText) btnText.textContent = 'Завершить с фото';
       }
+    }
+
+    function extractClientName(order) {
+      if (order?.customer_name && String(order.customer_name).trim()) {
+        return String(order.customer_name).trim();
+      }
+      const localMeta = getLocalMetaMap()[String(order?.id || '')];
+      if (localMeta?.customer_name && String(localMeta.customer_name).trim()) {
+        return String(localMeta.customer_name).trim();
+      }
+      return '';
+    }
+
+    function extractPauseReason(order) {
+      if (order?.pause_reason && String(order.pause_reason).trim()) {
+        return String(order.pause_reason).trim();
+      }
+      const localMeta = getLocalMetaMap()[String(order?.id || '')];
+      if (localMeta?.pause_reason && String(localMeta.pause_reason).trim()) {
+        return String(localMeta.pause_reason).trim();
+      }
+      return '';
     }
 
     function extractPhone(order) {
@@ -2553,6 +2844,7 @@
       const infoEl = document.getElementById('settingsUserInfo');
       const logoutBtn = document.getElementById('settingsLogoutBtn');
       const teamTab = document.getElementById('sTabTeam');
+      const addClientBlock = document.getElementById('addClientFormBlock');
       const tabBar = document.getElementById('settingsTabBar');
       const splitBlock = document.getElementById('splitSettingsBlock');
       const passBlock = document.getElementById('changePasswordBlock');
@@ -2575,6 +2867,7 @@
 
         createBtn.classList.toggle('hidden', !employerRole);
         teamTab.classList.toggle('hidden', !employerRole);
+        if (addClientBlock) addClientBlock.classList.toggle('hidden', !employerRole);
         tabBar.className = 'flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 p-1.5 rounded-xl border panel text-xs';
 
         splitBlock.classList.toggle('hidden', !employerRole);
@@ -2604,6 +2897,7 @@
         createBtn.classList.add('hidden');
         roleBadge.classList.add('hidden');
         teamTab.classList.add('hidden');
+        if (addClientBlock) addClientBlock.classList.add('hidden');
         tabBar.className = 'flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 p-1.5 rounded-xl border panel text-xs';
         splitBlock.classList.add('hidden');
         passBlock.classList.add('hidden');
@@ -2829,6 +3123,8 @@
         const workspaceId = getWorkspaceEmployerId();
         if (!workspaceId) {
           orders = [];
+          clientsDirectory = [];
+          renderClientsRating();
           renderOrders(false);
           return;
         }
@@ -2867,11 +3163,35 @@
         const results = await Promise.all(queries);
         orders = (results[0]?.data || []).map(mergeOrderWithLocalContacts);
 
+        const savedClients = getClientsForWorkspace(workspaceId);
+        const mapByName = new Map();
+        for (const c of savedClients) {
+          const k = String(c.name || '').trim().toLowerCase();
+          if (k && !mapByName.has(k)) {
+            mapByName.set(k, { id: c.id, name: String(c.name).trim(), phone: String(c.phone || '').trim() });
+          }
+        }
+        for (const o of orders) {
+          const cname = extractClientName(o);
+          const cphone = extractPhone(o);
+          const k = cname.toLowerCase();
+          if (k) {
+            if (!mapByName.has(k)) {
+              mapByName.set(k, { id: 'auto_' + k, name: cname, phone: cphone });
+            } else if (cphone && !mapByName.get(k).phone) {
+              mapByName.get(k).phone = cphone;
+            }
+          }
+        }
+        clientsDirectory = Array.from(mapByName.values());
+
         if (isEmployer() && results[1]) {
           teamMembers = results[1].data || [];
           renderTeamList();
         }
 
+        renderClientsRating();
+        populateClientSelect();
         updateSplitUI();
         renderOrders(false);
 
@@ -2884,6 +3204,160 @@
         isLoadingData = false;
         setGlobalLoading(false);
       }
+    }
+
+    // === Заказчики: добавление, выбор при создании заказа и рейтинг ===
+    function populateClientSelect() {
+      const sel = document.getElementById('orderClientSelect');
+      if (!sel) return;
+      const curVal = sel.value;
+      const opts = ['<option value="">— Выбрать из сохранённых заказчиков —</option>'];
+      for (const c of clientsDirectory) {
+        const label = c.phone ? `${c.name} (${c.phone})` : c.name;
+        opts.push(`<option value="${escapeHtml(c.name)}" data-phone="${escapeHtml(c.phone || '')}">${escapeHtml(label)}</option>`);
+      }
+      sel.innerHTML = opts.join('');
+      if (curVal && clientsDirectory.some(c => c.name === curVal)) {
+        sel.value = curVal;
+      } else {
+        sel.value = '';
+      }
+    }
+
+    function handleOrderClientSelectChange(val) {
+      const nameInput = document.getElementById('orderClientName');
+      const phoneInput = document.getElementById('orderPhone');
+      if (val && nameInput) {
+        nameInput.value = val;
+        const found = clientsDirectory.find(c => c.name === val);
+        if (found && found.phone && phoneInput && !String(phoneInput.value || '').trim()) {
+          phoneInput.value = found.phone;
+        }
+      }
+    }
+
+    function showClientMsg(text, isError = false) {
+      const el = document.getElementById('clientMsg');
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.className = 'text-xs rounded-lg px-3 py-2 border ' + (isError ? 'btn-del' : 'badge-done border-emerald-400');
+      el.textContent = text;
+    }
+
+    function handleAddClient(e) {
+      e.preventDefault();
+      if (!isEmployer()) return;
+      const workspaceId = getWorkspaceEmployerId();
+      const nameInput = document.getElementById('clientNameInput');
+      const phoneInput = document.getElementById('clientPhoneInput');
+      const name = (nameInput?.value || '').trim();
+      const phone = (phoneInput?.value || '').trim();
+      if (!name || !workspaceId) return;
+
+      upsertClientToWorkspace(workspaceId, name, phone);
+      if (nameInput) nameInput.value = '';
+      if (phoneInput) phoneInput.value = '';
+      showClientMsg(`Заказчик «${name}» добавлен в список.`);
+      loadInitialData({ skipProfileCheck: true, silent: true });
+    }
+
+    function removeClientFromList(clientName) {
+      if (!isEmployer()) return;
+      const workspaceId = getWorkspaceEmployerId();
+      if (!workspaceId) return;
+      const targetLower = String(clientName || '').trim().toLowerCase();
+      const list = getClientsForWorkspace(workspaceId).filter(c => String(c.name || '').trim().toLowerCase() !== targetLower);
+      saveClientsForWorkspace(workspaceId, list);
+      loadInitialData({ skipProfileCheck: true, silent: true });
+    }
+
+    function renderClientsRating() {
+      const container = document.getElementById('clientsRatingList');
+      const hintEl = document.getElementById('regularClientBadgeHint');
+      if (!container) return;
+
+      const statsMap = new Map();
+      const ensureEntry = (name, phone = '') => {
+        const clean = String(name || '').trim();
+        if (!clean) return null;
+        const key = clean.toLowerCase();
+        if (!statsMap.has(key)) {
+          statsMap.set(key, {
+            name: clean,
+            phone: String(phone || '').trim(),
+            ordersCount: 0,
+            completedCount: 0,
+            totalAmount: 0
+          });
+        }
+        const entry = statsMap.get(key);
+        if (phone && !entry.phone) entry.phone = String(phone).trim();
+        return entry;
+      };
+
+      for (const c of clientsDirectory) {
+        ensureEntry(c.name, c.phone);
+      }
+
+      for (const o of orders) {
+        const cname = extractClientName(o);
+        if (!cname) continue;
+        const entry = ensureEntry(cname, extractPhone(o));
+        if (!entry) continue;
+        entry.ordersCount += 1;
+        if (o.status === 'completed') {
+          entry.completedCount += 1;
+          entry.totalAmount += Number(o.amount) || 0;
+        }
+      }
+
+      const ranked = Array.from(statsMap.values()).sort((a, b) => {
+        if (b.ordersCount !== a.ordersCount) return b.ordersCount - a.ordersCount;
+        if (b.totalAmount !== a.totalAmount) return b.totalAmount - a.totalAmount;
+        return a.name.localeCompare(b.name, 'ru');
+      });
+
+      const topCount = ranked.length ? ranked[0].ordersCount : 0;
+      if (hintEl) {
+        hintEl.textContent = topCount > 0 ? `Лидер: ${topCount} заказ(а)` : 'Пока нет заказов с заказчиками';
+      }
+
+      if (!ranked.length) {
+        container.innerHTML = '<div class="muted">Список заказчиков пуст. Добавьте заказчика выше или укажите его при создании заказа.</div>';
+        return;
+      }
+
+      const employerRole = isEmployer();
+      container.innerHTML = ranked.map((item, idx) => {
+        const isTop = item.ordersCount > 0 && item.ordersCount === topCount;
+        const isRegular = item.ordersCount >= 2;
+        const badgeHtml = isTop
+          ? `<span class="text-[10px] px-2 py-0.5 rounded-full badge-taken font-semibold">Постоянный №1</span>`
+          : (isRegular
+              ? `<span class="text-[10px] px-2 py-0.5 rounded-full badge-open font-semibold">Постоянный</span>`
+              : '');
+
+        return `
+          <div class="flex items-center justify-between gap-2.5 page-bg border rounded-xl px-3.5 py-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-6 h-6 rounded-full panel border flex items-center justify-center text-[11px] font-bold shrink-0">${idx + 1}</span>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-semibold text-xs truncate">${escapeHtml(item.name)}</span>
+                  ${badgeHtml}
+                </div>
+                <div class="text-[11px] muted truncate">
+                  ${item.phone ? `${escapeHtml(item.phone)} · ` : ''}Заказов: <strong>${item.ordersCount}</strong> · Сумма: <strong>${item.totalAmount.toLocaleString()} ₽</strong>
+                </div>
+              </div>
+            </div>
+            ${employerRole
+              ? `<button type="button" data-client-name="${escapeHtml(item.name)}" onclick="removeClientFromList(this.dataset.clientName)"
+                   class="px-2.5 py-1 rounded-lg border btn-del text-[11px] font-medium cursor-pointer shrink-0">Удалить</button>`
+              : ''}
+          </div>
+        `;
+      }).join('');
     }
 
     let realtimeChannel = null;
@@ -3095,9 +3569,12 @@
       if (isCreatingOrder) return;
       if (!isEmployer()) return alert('Создавать заказы может только работодатель');
       const titleInput = document.getElementById('orderTitle');
+      const clientSelect = document.getElementById('orderClientSelect');
+      const clientNameInput = document.getElementById('orderClientName');
       const descInput = document.getElementById('orderDesc');
       const amountInput = document.getElementById('orderAmount');
       const title = titleInput.value.trim();
+      const customerName = ((clientNameInput ? clientNameInput.value : '') || (clientSelect ? clientSelect.value : '') || '').trim();
       const description = descInput.value.trim();
       const amount = Number(amountInput.value) || 0;
       if (!title) return;
@@ -3115,7 +3592,10 @@
       try {
         const payload = {
           employer_id: currentProfile.id,
-          title, description, amount,
+          title,
+          customer_name: customerName,
+          description,
+          amount,
           customer_phone: customerPhone,
           address: address,
           status: 'open',
@@ -3126,7 +3606,7 @@
         };
         let { data, error } = await sb.from('orders').insert(payload).select().single();
         const errText = `${error?.message || ''} ${error?.details || ''} ${error?.hint || ''}`;
-        if (error && (errText.includes('employer_id') || errText.includes('customer_phone') || errText.includes('address') || errText.includes('assigned_to_id') || errText.includes('assigned_to_name') || errText.includes('schema cache') || errText.includes('column'))) {
+        if (error && (errText.includes('employer_id') || errText.includes('customer_name') || errText.includes('customer_phone') || errText.includes('address') || errText.includes('assigned_to_id') || errText.includes('assigned_to_name') || errText.includes('schema cache') || errText.includes('column'))) {
           const fallbackPayload = {
             title, description, amount,
             status: 'open',
@@ -3140,8 +3620,13 @@
         if (error) return alert('Ошибка создания: ' + error.message);
 
         if (data) {
+          if (customerName) {
+            upsertClientToWorkspace(currentProfile.id, customerName, customerPhone);
+          }
           saveLocalOrderContacts(data.id, customerPhone, address);
+          saveLocalOrderMeta(data.id, { customer_name: customerName });
           if (assignedId) saveLocalOrderAssignee(data.id, assignedId, assignedName);
+          if (!data.customer_name && customerName) data.customer_name = customerName;
           if (!data.customer_phone && customerPhone) data.customer_phone = customerPhone;
           if (!data.address && address) data.address = address;
           if (!data.assigned_to_id && assignedId) {
@@ -3154,6 +3639,8 @@
 
         closeModal('createModal');
         titleInput.value = '';
+        if (clientSelect) clientSelect.value = '';
+        if (clientNameInput) clientNameInput.value = '';
         descInput.value = '';
         amountInput.value = '';
         if (phoneInput) phoneInput.value = '';
@@ -3183,29 +3670,114 @@
       return order.status === 'taken' && String(order.taken_by_id) === String(currentUser.id);
     }
 
-    async function pauseOrder(id) {
+    // === Модальное окно причины паузы ===
+    let pendingPauseOrderId = null;
+
+    function openPauseReasonModal(orderId) {
+      const order = orders.find(o => String(o.id) === String(orderId));
+      if (!order || !canPauseOrder(order)) return;
+      pendingPauseOrderId = orderId;
+      const titleEl = document.getElementById('pauseReasonOrderTitle');
+      if (titleEl) titleEl.textContent = order.title || '';
+      const inputEl = document.getElementById('pauseReasonInput');
+      if (inputEl) {
+        inputEl.value = extractPauseReason(order) || 'Идёт заказ запчастей';
+      }
+
+      const modal = document.getElementById('pauseReasonModal');
+      if (!modal) return;
+      const wasHidden = modal.classList.contains('hidden');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (wasHidden) pushModalHistory('pauseReasonModal');
+      syncPullToRefreshLock();
+      requestAnimationFrame(() => {
+        modal.classList.add('m3-modal-open');
+        if (inputEl) inputEl.focus();
+      });
+    }
+
+    function closePauseReasonModal(opts = {}) {
+      const modal = document.getElementById('pauseReasonModal');
+      const wasOpen = Boolean(modal && !modal.classList.contains('hidden'));
+      pendingPauseOrderId = null;
+      if (!modal) return;
+      modal.classList.remove('m3-modal-open');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        syncPullToRefreshLock();
+      }, 200);
+      if (wasOpen && !opts.fromPopstate) {
+        syncHistoryAfterManualClose('pauseReasonModal');
+      }
+    }
+
+    function selectPausePreset(text) {
+      const inputEl = document.getElementById('pauseReasonInput');
+      if (inputEl) {
+        inputEl.value = text;
+        inputEl.focus();
+      }
+    }
+
+    async function confirmPauseOrder(e) {
+      e.preventDefault();
+      if (!pendingPauseOrderId) return;
+      const id = pendingPauseOrderId;
       const key = String(id);
       if (busyOrderIds.has(key)) return;
       const order = orders.find(o => String(o.id) === key);
       if (!canPauseOrder(order)) return;
 
+      const inputEl = document.getElementById('pauseReasonInput');
+      const reason = ((inputEl ? inputEl.value : '') || 'Идёт заказ запчастей').trim();
+
+      const btn = document.getElementById('submitPauseReasonBtn');
+      const spinner = document.getElementById('submitPauseReasonSpinner');
+      const btnText = document.getElementById('submitPauseReasonText');
+      if (btn) btn.disabled = true;
+      if (spinner) spinner.classList.remove('hidden');
+      if (btnText) btnText.textContent = 'Сохранение...';
+
       setOrderBusy(key, true);
       try {
-        const { data, error } = await sb
+        let { data, error } = await sb
           .from('orders')
-          .update({ status: 'paused' })
+          .update({ status: 'paused', pause_reason: reason })
           .eq('id', id)
           .select()
           .maybeSingle();
 
-        if (error) return alert('Не удалось приостановить заказ: ' + error.message);
-        if (data) {
-          orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts(data) : o);
+        const errText = `${error?.message || ''} ${error?.details || ''} ${error?.hint || ''}`;
+        if (error && (errText.includes('pause_reason') || errText.includes('column') || errText.includes('schema cache'))) {
+          ({ data, error } = await sb
+            .from('orders')
+            .update({ status: 'paused' })
+            .eq('id', id)
+            .select()
+            .maybeSingle());
         }
+
+        if (error) return alert('Не удалось приостановить заказ: ' + error.message);
+        saveLocalOrderMeta(id, { pause_reason: reason });
+        if (data) {
+          orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts({ ...data, pause_reason: reason }) : o);
+        } else {
+          orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts({ ...o, status: 'paused', pause_reason: reason }) : o);
+        }
+        closePauseReasonModal();
         loadInitialData({ skipProfileCheck: true, silent: true });
       } finally {
         setOrderBusy(key, false);
+        if (btn) btn.disabled = false;
+        if (spinner) spinner.classList.add('hidden');
+        if (btnText) btnText.textContent = 'Поставить на паузу';
       }
+    }
+
+    function pauseOrder(id) {
+      openPauseReasonModal(id);
     }
 
     async function resumePausedOrder(id) {
@@ -3217,17 +3789,29 @@
       setOrderBusy(key, true);
       try {
         const nextStatus = order.taken_by_id ? 'taken' : 'open';
-        const { data, error } = await sb
+        let { data, error } = await sb
           .from('orders')
-          .update({ status: nextStatus })
+          .update({ status: nextStatus, pause_reason: null })
           .eq('id', id)
           .eq('status', 'paused')
           .select()
           .maybeSingle();
 
+        const errText = `${error?.message || ''} ${error?.details || ''} ${error?.hint || ''}`;
+        if (error && (errText.includes('pause_reason') || errText.includes('column') || errText.includes('schema cache'))) {
+          ({ data, error } = await sb
+            .from('orders')
+            .update({ status: nextStatus })
+            .eq('id', id)
+            .eq('status', 'paused')
+            .select()
+            .maybeSingle());
+        }
+
         if (error) return alert('Не удалось возобновить заказ: ' + error.message);
+        saveLocalOrderMeta(id, { pause_reason: '' });
         if (data) {
-          orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts(data) : o);
+          orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts({ ...data, pause_reason: '' }) : o);
         }
         loadInitialData({ skipProfileCheck: true, silent: true });
       } finally {
@@ -3283,7 +3867,7 @@
         if (error) return alert('Не удалось взять заказ: ' + error.message);
         if (!data) return alert('Этот заказ уже занят или недоступен');
         clearLocalOrderAssignee(id);
-        orders = orders.map(o => String(o.id) === key ? { ...data, assigned_to_id: null, assigned_to_name: null } : o);
+        orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts({ ...data, assigned_to_id: null, assigned_to_name: null }) : o);
         loadInitialData({ skipProfileCheck: true, silent: true });
       } finally {
         setOrderBusy(key, false);
@@ -3306,7 +3890,7 @@
         }
         if (error) return alert('Не удалось отклонить заказ: ' + error.message);
         clearLocalOrderAssignee(id);
-        orders = orders.map(o => String(o.id) === key ? { ...o, ...(data || {}), assigned_to_id: null, assigned_to_name: null } : o);
+        orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts({ ...o, ...(data || {}), assigned_to_id: null, assigned_to_name: null }) : o);
         loadInitialData({ skipProfileCheck: true, silent: true });
       } finally {
         setOrderBusy(key, false);
@@ -3328,7 +3912,7 @@
 
         if (error) return alert('Не удалось отнять заказ: ' + error.message);
         if (!data) return alert('Заказ уже не в статусе «Занят»');
-        orders = orders.map(o => String(o.id) === key ? data : o);
+        orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts(data) : o);
         loadInitialData({ skipProfileCheck: true, silent: true });
       } finally {
         setOrderBusy(key, false);
@@ -3348,7 +3932,7 @@
 
         if (error) return alert('Не удалось вернуть заказ: ' + error.message);
         if (!data) return alert('Вернуть можно только заказ, который в работе у вас');
-        orders = orders.map(o => String(o.id) === key ? data : o);
+        orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts(data) : o);
         loadInitialData({ skipProfileCheck: true, silent: true });
       } finally {
         setOrderBusy(key, false);
@@ -3456,8 +4040,10 @@
       const dialog = modal?.firstElementChild;
       if (!modal) return;
 
+      const wasHidden = modal.classList.contains('hidden');
       modal.classList.remove('hidden', 'm3-modal-closing', 'm3-modal-open');
       modal.classList.add('flex');
+      if (wasHidden) pushModalHistory('orderDetailModal');
       syncPullToRefreshLock();
       setOrderDetailOrigin(id, cardEl);
 
@@ -3492,11 +4078,14 @@
     function openCreateModal() {
       if (!isEmployer()) return;
       clearModalTimer('createModal');
+      populateClientSelect();
       populateAssigneeSelect();
       updateCreatePreview();
       const cm = document.getElementById('createModal');
+      const wasHidden = cm.classList.contains('hidden');
       cm.classList.remove('hidden');
       cm.classList.add('flex');
+      if (wasHidden) pushModalHistory('createModal');
       syncPullToRefreshLock();
       requestAnimationFrame(() => cm.classList.add('m3-modal-open'));
     }
@@ -3504,16 +4093,20 @@
     function openSettingsModal() {
       clearModalTimer('settingsModal');
       applyTheme();
+      renderClientsRating();
       const sm = document.getElementById('settingsModal');
+      const wasHidden = sm.classList.contains('hidden');
       sm.classList.remove('hidden');
       sm.classList.add('flex');
+      if (wasHidden) pushModalHistory('settingsModal');
       syncPullToRefreshLock();
       requestAnimationFrame(() => sm.classList.add('m3-modal-open'));
     }
 
-    function closeModal(id) {
+    function closeModal(id, opts = {}) {
       const modal = document.getElementById(id);
       if (!modal) return;
+      const wasOpen = !modal.classList.contains('hidden');
       const closingOrderId = id === 'orderDetailModal' ? (selectedOrderId || lastOpenedCardId) : null;
       if (id === 'orderDetailModal') {
         selectedOrderId = null;
@@ -3532,6 +4125,9 @@
         delete modalCloseTimers[id];
         syncPullToRefreshLock();
       }, waitMs);
+      if (wasOpen && !opts.fromPopstate) {
+        syncHistoryAfterManualClose(id);
+      }
     }
 
     function renderOrderDetail(o) {
@@ -3542,6 +4138,8 @@
       const employerRole = isEmployer();
       const allowPause = canPauseOrder(o);
       const photos = getOrderPhotos(o);
+      const clientName = extractClientName(o);
+      const pauseReason = extractPauseReason(o);
 
       const isBusy = busyOrderIds.has(String(o.id));
       const spinHtml = isBusy ? '<span class="spinner"></span>' : '';
@@ -3611,6 +4209,13 @@
           : '';
       }
 
+      const pauseBannerHtml = (o.status === 'paused' && pauseReason)
+        ? `<div class="panel border rounded-2xl p-3.5 text-xs space-y-1" style="border-color: var(--accent);">
+             <div class="font-bold uppercase tracking-wider muted text-[11px]">Причина паузы</div>
+             <div class="text-sm font-semibold break-any">${escapeHtml(pauseReason)}</div>
+           </div>`
+        : '';
+
       const splitBlockHtml = employerRole
         ? `<div class="panel border rounded-2xl p-4 grid grid-cols-2 gap-3 text-xs">
              <div>
@@ -3644,6 +4249,8 @@
 
           <h2 class="text-xl sm:text-2xl font-bold leading-snug break-any">${escapeHtml(o.title)}</h2>
 
+          ${pauseBannerHtml}
+
           ${photoCarouselHtml}
 
           ${renderQuickDepartureBar(o, false)}
@@ -3656,6 +4263,7 @@
           </div>
 
           <div class="surface border rounded-2xl p-4 space-y-1.5 text-xs muted">
+            ${clientName ? `<div>Заказчик: <strong>${escapeHtml(clientName)}</strong></div>` : ''}
             ${o.created_by_name ? `<div>Создал: <strong>${escapeHtml(o.created_by_name)}</strong></div>` : ''}
             ${o.taken_by_name ? `<div>Исполнитель: <strong>${escapeHtml(o.taken_by_name)}</strong></div>` : ''}
           </div>
@@ -3751,6 +4359,8 @@
         const fShare = amt - eShare;
         const isTakenByMe = o.taken_by_id === currentUser?.id;
         const photos = getOrderPhotos(o);
+        const clientName = extractClientName(o);
+        const pauseReason = extractPauseReason(o);
 
         const isBusy = busyOrderIds.has(String(o.id));
         const spinHtml = isBusy ? '<span class="spinner"></span>' : '';
@@ -3817,6 +4427,14 @@
           ? `<span class="text-[11px] px-2 py-0.5 rounded-full panel border font-medium">Фото: ${photos.length}</span>`
           : '';
 
+        const clientMetaHtml = clientName
+          ? `<div class="text-[11px] muted truncate">Заказчик: <strong class="font-semibold" style="color: var(--text);">${escapeHtml(clientName)}</strong></div>`
+          : '';
+
+        const pauseReasonHtml = (o.status === 'paused' && pauseReason)
+          ? `<div class="text-[11px] panel rounded-lg px-2.5 py-1.5 border break-any" style="border-color: var(--accent);">Пауза: <strong>${escapeHtml(pauseReason)}</strong></div>`
+          : '';
+
         const descHtml = (showDesc && o.description)
           ? `<p class="text-[11px] muted line-clamp-2 leading-relaxed">${escapeHtml(o.description)}</p>`
           : '';
@@ -3838,10 +4456,12 @@
         if (isRow) {
           return `
             <div data-order-card-id="${o.id}" onclick="openOrderDetail('${o.id}', this)" class="m3-card-anim ${enterCls} surface rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3 cursor-pointer ${cardExtra}">
-              <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2.5 min-w-0 flex-1">
                 <h3 class="font-semibold text-sm truncate">${escapeHtml(o.title)}</h3>
                 ${badge}
                 ${photoCountBadge}
+                ${clientName ? `<span class="text-xs muted truncate">Заказчик: <strong>${escapeHtml(clientName)}</strong></span>` : ''}
+                ${o.status === 'paused' && pauseReason ? `<span class="text-xs font-medium truncate">(${escapeHtml(pauseReason)})</span>` : ''}
                 ${showDesc && o.description ? `<span class="text-xs muted truncate hidden md:inline">${escapeHtml(o.description)}</span>` : ''}
               </div>
               <div class="flex flex-wrap items-center gap-2.5">
@@ -3861,6 +4481,8 @@
                 <span class="font-bold text-sm whitespace-nowrap ${employerRole ? '' : 'text-exec'}">${priceLabel}</span>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">${badge}${photoCountBadge}</div>
+              ${clientMetaHtml}
+              ${pauseReasonHtml}
               ${descHtml}
               ${splitHtml}
             </div>
@@ -3875,8 +4497,8 @@
 
     function switchSettingsTab(tab) {
       if (tab === 'sql' || tab === 'conn') tab = 'view';
-      const panes = { view: 'settingsViewPane', team: 'settingsTeamPane', stats: 'settingsStatsPane' };
-      const tabs = { view: 'sTabView', team: 'sTabTeam', stats: 'sTabStats' };
+      const panes = { view: 'settingsViewPane', clients: 'settingsClientsPane', team: 'settingsTeamPane', stats: 'settingsStatsPane' };
+      const tabs = { view: 'sTabView', clients: 'sTabClients', team: 'sTabTeam', stats: 'sTabStats' };
       for (const [k, id] of Object.entries(panes)) {
         const paneEl = document.getElementById(id);
         if (paneEl) paneEl.classList.toggle('hidden', k !== tab);
@@ -3887,6 +4509,9 @@
           el.className = 'flex-1 py-1.5 px-2.5 rounded-lg cursor-pointer text-center ' +
             (k === tab ? 'font-semibold page-bg border' : 'font-medium muted');
         }
+      }
+      if (tab === 'clients') {
+        renderClientsRating();
       }
     }
 
@@ -3927,10 +4552,11 @@
       }
 
       if (e.key === 'Escape') {
-        ['orderDetailModal', 'photoReportModal', 'createModal', 'settingsModal', 'devSettingsModal'].forEach(id => {
+        ['orderDetailModal', 'photoReportModal', 'pauseReasonModal', 'createModal', 'settingsModal', 'devSettingsModal'].forEach(id => {
           const el = document.getElementById(id);
           if (el && !el.classList.contains('hidden')) {
             if (id === 'photoReportModal') closePhotoReportModal();
+            else if (id === 'pauseReasonModal') closePauseReasonModal();
             else closeModal(id);
           }
         });
@@ -3966,8 +4592,10 @@
       clearModalTimer('devSettingsModal');
       const dm = document.getElementById('devSettingsModal');
       if (!dm) return;
+      const wasHidden = dm.classList.contains('hidden');
       dm.classList.remove('hidden');
       dm.classList.add('flex');
+      if (wasHidden) pushModalHistory('devSettingsModal');
       syncPullToRefreshLock();
       requestAnimationFrame(() => dm.classList.add('m3-modal-open'));
     }
