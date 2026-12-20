@@ -1065,19 +1065,6 @@ body.theme-dark .m3-card-anim:hover {
       <div id="settingsViewPane" class="space-y-4">
         <div class="border rounded-2xl panel p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-semibold text-xs">Версия приложения</span>
-            <span id="appModeHint" class="text-[11px] muted">Полная</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="modeFullBtn" type="button" onclick="setAppMode('full')"
-              class="py-2.5 px-3 rounded-full border text-xs transition cursor-pointer">Полная</button>
-            <button id="modeLiteBtn" type="button" onclick="setAppMode('lite')"
-              class="py-2.5 px-3 rounded-full border text-xs transition cursor-pointer">Лайт (до 10 · 15 дн.)</button>
-          </div>
-        </div>
-
-        <div class="border rounded-2xl panel p-4 space-y-3">
-          <div class="flex items-center justify-between gap-2">
             <span class="font-semibold text-xs">Тема оформления</span>
             <span id="themeActiveHint" class="text-[11px] muted">Авто</span>
           </div>
@@ -1284,15 +1271,6 @@ function ensureLiteCycleStarted() {
   }
 }
 
-function setAppMode(nextMode) {
-  appMode = nextMode === 'lite' ? 'lite' : 'full';
-  safeSetStorage(APP_MODE_KEY, appMode);
-  if (isLiteMode()) ensureLiteCycleStarted();
-  applyTheme();
-  renderAuthState();
-  renderOrders(false);
-}
-
 function applyAppModeUI() {
   const titleEl = document.getElementById('appHeaderTitle');
   if (titleEl) {
@@ -1309,17 +1287,6 @@ function applyAppModeUI() {
       badge.remove();
     }
   }
-
-  const fullBtn = document.getElementById('modeFullBtn');
-  const liteBtn = document.getElementById('modeLiteBtn');
-  const hint = document.getElementById('appModeHint');
-  if (fullBtn && liteBtn) {
-    fullBtn.className = 'py-2.5 px-3 rounded-full border text-xs transition cursor-pointer ' +
-      (!isLiteMode() ? 'btn-accent font-semibold' : 'page-bg muted');
-    liteBtn.className = 'py-2.5 px-3 rounded-full border text-xs transition cursor-pointer ' +
-      (isLiteMode() ? 'btn-accent font-semibold' : 'page-bg muted');
-  }
-  if (hint) hint.textContent = isLiteMode() ? 'Лайт' : 'Полная';
 
   const banner = document.getElementById('liteInfoBanner');
   if (banner) banner.classList.toggle('hidden', !isLiteMode());
