@@ -612,11 +612,9 @@ body.theme-dark .m3-card-anim:hover {
     <div class="h-full w-1/3 animate-pulse" style="background: var(--accent);"></div>
   </div>
   <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2 sm:gap-3">
-    <div class="flex flex-wrap items-center gap-2 min-w-0">
-      <img id="appHeaderLogo" src="./Без названия49_20261220173101(1).png" alt="Логотип Мой заказ"
-        class="w-7 h-7 rounded-lg object-cover shrink-0 select-none">
-      <h1 id="appHeaderTitle" class="font-bold text-base sm:text-xl tracking-tight select-none cursor-default">Мой заказ</h1>
-      <span id="liteModeBadge" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-semibold badge-taken leading-snug break-words">Лайт</span>
+    <div id="appHeaderTitle" class="flex items-center gap-2 min-w-0 select-none cursor-default">
+      <img id="appHeaderLogo" src="./Без названия49_20261220173101(1).png" alt="Логотип"
+        class="h-8 w-auto max-w-[140px] rounded-lg object-contain shrink-0 select-none">
     </div>
 
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -780,6 +778,10 @@ body.theme-dark .m3-card-anim:hover {
 
   <div class="flex-1 min-h-0 overflow-y-auto px-4 py-6" style="overscroll-behavior: contain;">
     <div class="max-w-4xl mx-auto space-y-4">
+      <div id="liteClientsLockBanner" class="hidden border rounded-2xl panel p-4 text-xs font-semibold">
+        Для добавления заказчика купите полную версию.
+      </div>
+
       <div id="addClientFormBlock" class="border rounded-2xl panel p-4 space-y-3">
         <div class="font-semibold text-xs">Добавить заказчика в список</div>
         <form onsubmit="handleAddClient(event)" class="grid sm:grid-cols-3 gap-2">
@@ -796,7 +798,7 @@ body.theme-dark .m3-card-anim:hover {
 
       <div id="liteClientsNotice" class="hidden"></div>
 
-      <div class="border rounded-2xl panel p-4 space-y-2.5">
+      <div id="clientsRatingBlock" class="border rounded-2xl panel p-4 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-semibold">Рейтинг заказчиков (кто чаще заказывает)</span>
           <span id="regularClientBadgeHint" class="text-[11px] muted"></span>
@@ -1005,7 +1007,7 @@ body.theme-dark .m3-card-anim:hover {
         <input id="orderTitle" required type="text" placeholder="Например, Доставка посылки"
           class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition">
       </div>
-      <div class="space-y-1.5">
+      <div id="orderClientFieldsWrap" class="space-y-1.5">
         <label class="block text-xs font-medium muted">Заказчик (из списка или вписать вручную)</label>
         <select id="orderClientSelect" onchange="handleOrderClientSelectChange(this.value)"
           class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition cursor-pointer">
@@ -1013,6 +1015,7 @@ body.theme-dark .m3-card-anim:hover {
         </select>
         <input id="orderClientName" type="text" placeholder="Или впишите имя / компанию заказчика вручную"
           class="w-full px-3.5 py-2 rounded-xl border input-field text-sm outline-none transition">
+        <div id="createOrderClientLiteMsg" class="text-xs hidden rounded-xl px-3 py-2 border btn-del"></div>
       </div>
       <div>
         <label class="block text-xs font-medium muted mb-1">Телефон заказчика (для быстрого звонка)</label>
@@ -1217,6 +1220,7 @@ const LITE_SESSION_CYCLE_MS = LITE_SESSION_CYCLE_DAYS * 24 * 60 * 60 * 1000;
 const LITE_MAX_PHOTOS = 2;
 const APP_MODE_KEY = 'orders_app_mode_v1';
 const LITE_CYCLE_START_KEY = 'orders_lite_cycle_start_v1';
+const LITE_CLIENT_LOCK_MSG = 'Для добавления заказчика купите полную версию.';
 
 function caesarShift(str, shift) {
   return String(str || '').replace(/[a-z]/gi, (ch) => {
@@ -1294,12 +1298,6 @@ function applyAppModeUI() {
     logoEl.src = getLogoSrcForMode();
   }
 
-  const badge = document.getElementById('liteModeBadge');
-  if (badge) {
-    badge.textContent = 'Лайт';
-    badge.classList.toggle('hidden', !isLiteMode());
-  }
-
   const banner = document.getElementById('liteInfoBanner');
   if (banner) {
     banner.innerHTML = '';
@@ -1307,11 +1305,42 @@ function applyAppModeUI() {
   }
 
   const addClientBlock = document.getElementById('addClientFormBlock');
+  const liteLockBanner = document.getElementById('liteClientsLockBanner');
+  const clientsRatingBlock = document.getElementById('clientsRatingBlock');
   const liteClientNotice = document.getElementById('liteClientsNotice');
-  if (addClientBlock) addClientBlock.classList.toggle('hidden', !isEmployer());
+
+  if (isLiteMode()) {
+    if (addClientBlock) addClientBlock.classList.add('hidden');
+    if (liteLockBanner) {
+      liteLockBanner.textContent = LITE_CLIENT_LOCK_MSG;
+      liteLockBanner.classList.remove('hidden');
+    }
+    if (clientsRatingBlock) clientsRatingBlock.classList.add('hidden');
+  } else {
+    if (addClientBlock) addClientBlock.classList.toggle('hidden', !isEmployer());
+    if (liteLockBanner) liteLockBanner.classList.add('hidden');
+    if (clientsRatingBlock) clientsRatingBlock.classList.remove('hidden');
+  }
+
   if (liteClientNotice) {
     liteClientNotice.innerHTML = '';
     liteClientNotice.classList.add('hidden');
+  }
+
+  const createClientMsg = document.getElementById('createOrderClientLiteMsg');
+  const clientSelect = document.getElementById('orderClientSelect');
+  const clientNameInput = document.getElementById('orderClientName');
+  if (isLiteMode()) {
+    if (clientSelect) clientSelect.classList.add('hidden');
+    if (clientNameInput) clientNameInput.classList.add('hidden');
+    if (createClientMsg) {
+      createClientMsg.textContent = LITE_CLIENT_LOCK_MSG;
+      createClientMsg.classList.remove('hidden');
+    }
+  } else {
+    if (clientSelect) clientSelect.classList.remove('hidden');
+    if (clientNameInput) clientNameInput.classList.remove('hidden');
+    if (createClientMsg) createClientMsg.classList.add('hidden');
   }
 }
 
@@ -1339,7 +1368,7 @@ function checkLiteOrderQuota() {
   if (orders.length >= LITE_MAX_ORDERS) {
     return {
       ok: false,
-      message: `Вы исчерпали лимит заказов (${LITE_MAX_ORDERS}). Скачайте или купите полную версию, чтобы создавать заказы без ограничений.`
+      message: `Вы исчерпали лимит заказов (${LITE_MAX_ORDERS}). Купите полную версию, чтобы создавать заказы без ограничений.`
     };
   }
   return { ok: true };
@@ -1439,7 +1468,7 @@ function openClientsFullScreen() {
   applyAppModeUI();
   const msgEl = document.getElementById('clientMsg');
   if (msgEl) { msgEl.classList.add('hidden'); msgEl.textContent = ''; }
-  renderClientsRating();
+  if (!isLiteMode()) renderClientsRating();
   const screen = document.getElementById('clientsFullScreen');
   if (!screen) return;
   const wasHidden = screen.classList.contains('hidden');
@@ -1952,6 +1981,7 @@ function saveClientsForWorkspace(workspaceId,list) {
 }
 
 function upsertClientToWorkspace(workspaceId,name,phone='') {
+  if (isLiteMode()) return null;
   const cleanName = String(name || '').trim();
   if (!workspaceId || !cleanName) return null;
   const list = getClientsForWorkspace(workspaceId);
@@ -2541,12 +2571,12 @@ async function handlePhotoFilesSelected(event) {
   if (isLiteMode()) {
     const remaining = LITE_MAX_PHOTOS - draftPhotoReportList.length;
     if (remaining <= 0) {
-      if (statusEl) statusEl.textContent = `Достигнут лимит фото (${LITE_MAX_PHOTOS}). Скачайте или купите полную версию для снятия ограничений.`;
+      if (statusEl) statusEl.textContent = `Достигнут лимит фото (${LITE_MAX_PHOTOS}). Купите полную версию для снятия ограничений.`;
       if (event.target) event.target.value = '';
       return;
     }
     if (files.length > remaining) {
-      alert(`Доступно не более ${LITE_MAX_PHOTOS} фото на заказ. Будут добавлены первые ${remaining}. Для снятия ограничений скачайте или купите полную версию.`);
+      alert(`Доступно не более ${LITE_MAX_PHOTOS} фото на заказ. Будут добавлены первые ${remaining}. Для снятия ограничений купите полную версию.`);
     }
     files.splice(remaining);
   }
@@ -2813,7 +2843,7 @@ function renderAuthState() {
     if (clientsNavBtn) clientsNavBtn.classList.toggle('hidden',!canOpenWorkspaceViews);
     if (financeNavBtn) financeNavBtn.classList.toggle('hidden',!canOpenWorkspaceViews);
     teamTab.classList.toggle('hidden',!employerRole);
-    if (addClientBlock) addClientBlock.classList.toggle('hidden',!employerRole);
+    if (addClientBlock) addClientBlock.classList.toggle('hidden',!employerRole || isLiteMode());
     tabBar.className = 'flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 p-1.5 rounded-full border panel text-xs';
 
     splitBlock.classList.toggle('hidden',!employerRole);
@@ -3116,6 +3146,14 @@ function populateClientSelect() {
 }
 
 function handleOrderClientSelectChange(val) {
+  if (isLiteMode()) {
+    const msgEl = document.getElementById('createOrderClientLiteMsg');
+    if (msgEl) {
+      msgEl.textContent = LITE_CLIENT_LOCK_MSG;
+      msgEl.classList.remove('hidden');
+    }
+    return;
+  }
   const nameInput = document.getElementById('orderClientName');
   const phoneInput = document.getElementById('orderPhone');
   if (val && nameInput) {
@@ -3136,7 +3174,7 @@ function showClientMsg(text,isError=false) {
 function handleAddClient(e) {
   e.preventDefault();
   if (isLiteMode()) {
-    return showClientMsg('Добавление заказчиков в список доступно в полной версии. Скачайте или купите полную версию.', true);
+    return showClientMsg(LITE_CLIENT_LOCK_MSG, true);
   }
   if (!isEmployer()) return;
   const workspaceId = getWorkspaceEmployerId();
@@ -3154,6 +3192,9 @@ function handleAddClient(e) {
 }
 
 function removeClientFromList(clientName) {
+  if (isLiteMode()) {
+    return showClientMsg(LITE_CLIENT_LOCK_MSG, true);
+  }
   if (!isEmployer()) return;
   const workspaceId = getWorkspaceEmployerId();
   if (!workspaceId) return;
@@ -3167,6 +3208,12 @@ function renderClientsRating() {
   const container = document.getElementById('clientsRatingList');
   const hintEl = document.getElementById('regularClientBadgeHint');
   if (!container) return;
+
+  if (isLiteMode()) {
+    container.innerHTML = `<div class="muted">${escapeHtml(LITE_CLIENT_LOCK_MSG)}</div>`;
+    if (hintEl) hintEl.textContent = '';
+    return;
+  }
 
   const statsMap = new Map();
   const ensureEntry = (name,phone='') => {
@@ -3444,7 +3491,9 @@ async function createOrder(e) {
   const descInput = document.getElementById('orderDesc');
   const amountInput = document.getElementById('orderAmount');
   const title = titleInput.value.trim();
-  const customerName = ((clientNameInput ? clientNameInput.value : '') || (clientSelect ? clientSelect.value : '') || '').trim();
+  const customerName = isLiteMode()
+    ? ''
+    : (((clientNameInput ? clientNameInput.value : '') || (clientSelect ? clientSelect.value : '') || '').trim());
   const description = descInput.value.trim();
   const amount = Number(amountInput.value) || 0;
   if (!title) return;
@@ -3490,7 +3539,7 @@ async function createOrder(e) {
     if (error) return alert('Ошибка создания: ' + error.message);
 
     if (data) {
-      if (customerName) upsertClientToWorkspace(currentProfile.id,customerName,customerPhone);
+      if (customerName && !isLiteMode()) upsertClientToWorkspace(currentProfile.id,customerName,customerPhone);
       saveLocalOrderContacts(data.id,customerPhone,address);
       saveLocalOrderMeta(data.id,{ customer_name: customerName });
       if (assignedId) saveLocalOrderAssignee(data.id,assignedId,assignedName);
@@ -3887,6 +3936,7 @@ function openCreateModal() {
   populateClientSelect();
   populateAssigneeSelect();
   updateCreatePreview();
+  applyAppModeUI();
   const cm = document.getElementById('createModal');
   const wasHidden = cm.classList.contains('hidden');
   cm.classList.remove('hidden');
@@ -3938,7 +3988,7 @@ function renderOrderDetail(o) {
   const allowPause = canPauseOrder(o);
   const allowResume = canResumeOrder(o);
   const photos = getOrderPhotos(o);
-  const clientName = extractClientName(o);
+  const clientName = isLiteMode() ? '' : extractClientName(o);
   const pauseReason = extractPauseReason(o);
 
   const isBusy = busyOrderIds.has(String(o.id));
@@ -4171,7 +4221,7 @@ function renderOrders(loading=false) {
     const isTakenByMe = o.taken_by_id === currentUser?.id;
     const allowResume = canResumeOrder(o);
     const photos = getOrderPhotos(o);
-    const clientName = extractClientName(o);
+    const clientName = isLiteMode() ? '' : extractClientName(o);
     const pauseReason = extractPauseReason(o);
 
     const isBusy = busyOrderIds.has(String(o.id));
