@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" id="themeColorMeta" content="#f8f9ff" />
   <meta name="color-scheme" content="light" />
   <title>Мой заказ</title>
@@ -131,6 +131,7 @@
       margin: 0;
       padding: 0;
       min-height: 100%;
+      touch-action: manipulation;
     }
 
     .surface {
@@ -1164,6 +1165,46 @@
     let isLoadingData = false;
     let isCreatingOrder = false;
     const busyOrderIds = new Set();
+
+    // === Блокировка масштабирования страницы (кроме полноэкранного просмотра фото) ===
+    function isInsideLightbox(target) {
+      if (!(target instanceof Element)) return false;
+      return Boolean(target.closest('#photoLightboxModal'));
+    }
+
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach((evtName) => {
+      document.addEventListener(evtName, (e) => {
+        if (isInsideLightbox(e.target)) return;
+        e.preventDefault();
+      }, { passive: false });
+    });
+
+    window.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      if (isInsideLightbox(e.target)) return;
+      e.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener('touchstart', (e) => {
+      if (isInsideLightbox(e.target)) return;
+      if (e.touches.length > 1) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    let lastPageTapTime = 0;
+    document.addEventListener('touchend', (e) => {
+      if (isInsideLightbox(e.target)) return;
+      if (e.touches.length > 0) return;
+      const now = Date.now();
+      if (now - lastPageTapTime <= 300) {
+        const tag = e.target instanceof Element ? e.target.tagName : '';
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+          e.preventDefault();
+        }
+      }
+      lastPageTapTime = now;
+    }, { passive: false });
 
     // === Блокировка обновления / перезагрузки страницы и pull-to-refresh на телефонах ===
     let reloadBypassOnce = false;
