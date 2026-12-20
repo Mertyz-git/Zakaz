@@ -69,6 +69,10 @@
       --badge-taken-text: #92400e;
       --badge-done-bg: #d1fae5;
       --badge-done-text: #065f46;
+      --badge-paused-bg: #ede9fe;
+      --badge-paused-text: #4c1d95;
+      --badge-cancelled-bg: #fee2e2;
+      --badge-cancelled-text: #991b1b;
       --btn-del-bg: #fef2f2;
       --btn-del-text: #b91c1c;
       --btn-del-border: #fca5a5;
@@ -105,6 +109,10 @@
       --badge-taken-text: #fcd34d;
       --badge-done-bg: rgba(16, 185, 129, 0.18);
       --badge-done-text: #6ee7b7;
+      --badge-paused-bg: rgba(139, 92, 246, 0.18);
+      --badge-paused-text: #ddd6fe;
+      --badge-cancelled-bg: rgba(239, 68, 68, 0.18);
+      --badge-cancelled-text: #fca5a5;
       --btn-del-bg: rgba(239, 68, 68, 0.16);
       --btn-del-text: #fca5a5;
       --btn-del-border: rgba(248, 113, 113, 0.45);
@@ -188,6 +196,16 @@
       color: var(--badge-done-text);
     }
 
+    .badge-paused {
+      background-color: var(--badge-paused-bg);
+      color: var(--badge-paused-text);
+    }
+
+    .badge-cancelled {
+      background-color: var(--badge-cancelled-bg);
+      color: var(--badge-cancelled-text);
+    }
+
     .btn-del {
       background-color: var(--btn-del-bg);
       color: var(--btn-del-text);
@@ -266,13 +284,11 @@
       -webkit-text-size-adjust: 100%;
     }
 
-    /* Ensure long addresses, phones, titles, and buttons never overflow small screens */
     .break-any {
       overflow-wrap: anywhere;
       word-break: break-word;
     }
 
-    /* Compact mobile spacing & touch targets */
     @media (max-width: 480px) {
       main {
         padding-left: 0.75rem !important;
@@ -285,13 +301,13 @@
       }
       #orderDetailModal > div,
       #createModal > div,
-      #settingsModal > div {
+      #settingsModal > div,
+      #photoReportModal > div {
         padding: 1rem !important;
         max-height: 94dvh !important;
       }
     }
 
-    /* Settings tab bar horizontal scroll fallback on narrow screens */
     #settingsTabBar {
       overflow-x: auto;
       scrollbar-width: none;
@@ -304,7 +320,6 @@
       min-width: fit-content;
     }
 
-
     @media (min-width: 420px) {
       .xs\:grid-cols-2 {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -316,7 +331,7 @@
       cursor: not-allowed !important;
       pointer-events: none;
     }
-  
+
     /* === Material You (Material Design 3) Tonal System === */
     :root {
       --bg: #f8f9ff;
@@ -338,6 +353,10 @@
       --badge-taken-text: #271900;
       --badge-done-bg: #b8f1d4;
       --badge-done-text: #002113;
+      --badge-paused-bg: #e9ddff;
+      --badge-paused-text: #22005d;
+      --badge-cancelled-bg: #ffdad6;
+      --badge-cancelled-text: #410002;
       --btn-del-bg: #ffdad6;
       --btn-del-text: #410002;
       --btn-del-border: #ffb4ab;
@@ -370,6 +389,10 @@
       --badge-taken-text: #ffdea5;
       --badge-done-bg: #003824;
       --badge-done-text: #b8f1d4;
+      --badge-paused-bg: #3a1d71;
+      --badge-paused-text: #e9ddff;
+      --badge-cancelled-bg: #5c1112;
+      --badge-cancelled-text: #ffdad6;
       --btn-del-bg: #5c1112;
       --btn-del-text: #ffdad6;
       --btn-del-border: #93000a;
@@ -406,10 +429,11 @@
       border-radius: 9999px !important;
     }
 
-    /* Keep small status badges & switches pill-shaped cleanly */
     .badge-open,
     .badge-taken,
-    .badge-done {
+    .badge-done,
+    .badge-paused,
+    .badge-cancelled {
       border-radius: 9999px !important;
       padding-left: 0.65rem !important;
       padding-right: 0.65rem !important;
@@ -555,7 +579,8 @@
     #orderDetailModal,
     #createModal,
     #settingsModal,
-    #devSettingsModal {
+    #devSettingsModal,
+    #photoReportModal {
       opacity: 0;
       transition: opacity 220ms var(--m3-ease-standard);
     }
@@ -563,13 +588,15 @@
     #orderDetailModal.m3-modal-open,
     #createModal.m3-modal-open,
     #settingsModal.m3-modal-open,
-    #devSettingsModal.m3-modal-open {
+    #devSettingsModal.m3-modal-open,
+    #photoReportModal.m3-modal-open {
       opacity: 1;
     }
 
     #createModal > div,
     #settingsModal > div,
-    #devSettingsModal > div {
+    #devSettingsModal > div,
+    #photoReportModal > div {
       opacity: 0;
       transform: translateY(12px) scale(0.95);
       transition: transform 260ms var(--m3-ease-decel), opacity 190ms var(--m3-ease-decel);
@@ -577,14 +604,16 @@
 
     #createModal.m3-modal-open > div,
     #settingsModal.m3-modal-open > div,
-    #devSettingsModal.m3-modal-open > div {
+    #devSettingsModal.m3-modal-open > div,
+    #photoReportModal.m3-modal-open > div {
       opacity: 1;
       transform: translateY(0) scale(1);
     }
 
     #createModal:not(.m3-modal-open) > div,
     #settingsModal:not(.m3-modal-open) > div,
-    #devSettingsModal:not(.m3-modal-open) > div {
+    #devSettingsModal:not(.m3-modal-open) > div,
+    #photoReportModal:not(.m3-modal-open) > div {
       opacity: 0;
       transform: translateY(8px) scale(0.96);
       transition: transform 190ms var(--m3-ease-accel), opacity 170ms var(--m3-ease-accel);
@@ -605,6 +634,22 @@
       opacity: 0;
       transform: translate3d(var(--m3-from-x, 0px), var(--m3-from-y, 8px), 0) scale(var(--m3-from-scale, 0.78));
       transition: transform 230ms var(--m3-ease-accel), opacity 180ms var(--m3-ease-accel);
+    }
+
+    .carousel-track {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+    }
+    .carousel-track::-webkit-scrollbar {
+      display: none;
+    }
+    .carousel-slide {
+      flex: 0 0 100%;
+      width: 100%;
+      scroll-snap-align: start;
     }
   </style>
 </head>
@@ -636,7 +681,6 @@
       </div>
     </div>
   </header>
-
 
   <div id="mobileDiagBanner" class="hidden max-w-5xl mx-auto mt-3 px-4">
     <div class="border rounded-2xl p-3 text-xs flex items-center justify-between gap-3" style="background: var(--btn-del-bg); color: var(--btn-del-text); border-color: var(--btn-del-border);">
@@ -755,6 +799,53 @@
     </div>
   </div>
 
+  <!-- Модальное окно: Фотоотчёт при завершении заказа -->
+  <div id="photoReportModal" class="fixed inset-0 bg-black/65 z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closePhotoReportModal()">
+    <div class="surface rounded-2xl max-w-lg w-full p-6 border space-y-4 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between gap-3 border-b pb-3" style="border-color: var(--border);">
+        <div>
+          <h3 class="font-bold text-lg">Фотоотчёт для завершения</h3>
+          <p id="photoReportOrderTitle" class="text-xs muted truncate max-w-xs"></p>
+        </div>
+        <button type="button" onclick="closePhotoReportModal()" class="w-8 h-8 rounded-lg border panel flex items-center justify-center text-xl cursor-pointer">&times;</button>
+      </div>
+
+      <input id="cameraPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoFilesSelected(event)" />
+      <input id="galleryPhotoInput" type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoFilesSelected(event)" />
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="document.getElementById('cameraPhotoInput').click()"
+          class="py-2.5 px-3 rounded-xl border btn-accent text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>Камера</span>
+        </button>
+        <button type="button" onclick="document.getElementById('galleryPhotoInput').click()"
+          class="py-2.5 px-3 rounded-xl border page-bg hover:border-indigo-400 text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span>Галерея</span>
+        </button>
+      </div>
+
+      <div id="photoReportStatus" class="text-xs muted">Добавьте хотя бы одно фото, чтобы завершить заказ.</div>
+
+      <div id="photoReportPreviewGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closePhotoReportModal()" class="px-4 py-2 text-sm rounded-xl border panel cursor-pointer">Отмена</button>
+        <button id="submitPhotoReportBtn" type="button" onclick="confirmCompleteWithPhotos()" disabled
+          class="px-5 py-2 text-sm rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">
+          <span id="submitPhotoReportSpinner" class="hidden spinner"></span>
+          <span id="submitPhotoReportText">Завершить с фото</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Модальное окно: Создать заказ (только работодатель) -->
   <div id="createModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
     <div class="surface rounded-2xl max-w-md w-full p-6 border space-y-4">
@@ -826,7 +917,7 @@
         <button id="sTabStats" type="button" onclick="switchSettingsTab('stats')" class="flex-1 py-1.5 px-2.5 font-medium rounded-lg muted cursor-pointer text-center">Финансы</button>
       </div>
 
-      <!-- Вкладка 1: Вид, тема, доля (только работодатель), смена пароля, аккаунт -->
+      <!-- Вкладка 1: Вид -->
       <div id="settingsViewPane" class="space-y-4">
         <div class="border rounded-xl panel p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
@@ -949,7 +1040,6 @@
 
       <!-- Вкладка 3: Финансы -->
       <div id="settingsStatsPane" class="hidden space-y-3">
-        <!-- Блок финансов работодателя -->
         <div id="employerStatsBlock" class="space-y-3 hidden">
           <div class="grid grid-cols-3 gap-2.5 text-center">
             <div class="panel border rounded-xl p-3">
@@ -971,7 +1061,6 @@
           </div>
         </div>
 
-        <!-- Блок финансов исполнителя (только свой заработок) -->
         <div id="employeeStatsBlock" class="space-y-3 hidden">
           <div class="grid grid-cols-2 gap-2.5 text-center">
             <div class="border rounded-xl p-4 stat-exec">
@@ -985,13 +1074,10 @@
           </div>
         </div>
       </div>
-
-
     </div>
   </div>
 
   <script>
-
     const memoryStorage = {};
     function safeGetStorage(key) {
       try {
@@ -1019,71 +1105,6 @@
     const DEFAULT_SUPABASE_KEY = 'sb_publishable_qMLAjFNzd5OfCEeF8LHWaA_-Bv7Qnia';
     const INACTIVITY_LIMIT_MS = 30 * 24 * 60 * 60 * 1000;
     const DEFAULT_EMPLOYEE_PASS = '123456789';
-
-    const SQL_SCRIPT = `-- 1. Профили (древо аккаунтов: работодатель -> исполнители)
-create table if not exists public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  email text not null unique,
-  display_name text not null,
-  role text not null default 'employee', -- employer | employee
-  employer_id uuid references public.profiles(id) on delete set null,
-  executor_percent int not null default 70,
-  created_at timestamptz default now()
-);
-
--- 2. Заказы (привязаны к работодателю)
-create table if not exists public.orders (
-  id uuid default gen_random_uuid() primary key,
-  employer_id uuid references public.profiles(id) on delete cascade,
-  title text not null,
-  description text default '',
-  amount numeric not null default 0,
-  status text not null default 'open', -- open | taken | completed
-  created_by_id uuid,
-  created_by_name text,
-  taken_by_id uuid,
-  taken_by_name text,
-  completed_at timestamptz,
-  created_at timestamptz default now()
-);
-
--- Если таблицы уже были созданы ранее — добавляем недостающие колонки и обновляем кэш схемы:
-alter table public.orders add column if not exists employer_id uuid references public.profiles(id) on delete cascade;
-alter table public.orders add column if not exists customer_phone text default '';
-alter table public.orders add column if not exists address text default '';
-alter table public.orders add column if not exists assigned_to_id uuid;
-alter table public.orders add column if not exists assigned_to_name text;
-notify pgrst, 'reload schema';
-
--- 3. Realtime
-do $$
-begin
-  alter publication supabase_realtime add table public.orders;
-exception when duplicate_object then null;
-end $$;
-
-do $$
-begin
-  alter publication supabase_realtime add table public.profiles;
-exception when duplicate_object then null;
-end $$;
-
--- 4. Доступ (RLS)
-alter table public.profiles enable row level security;
-alter table public.orders enable row level security;
-
-grant usage on schema public to anon, authenticated;
-grant all on table public.profiles to anon, authenticated;
-grant all on table public.orders to anon, authenticated;
-
-drop policy if exists "allow_all_profiles" on public.profiles;
-drop policy if exists "allow_all_orders" on public.orders;
-
-create policy "allow_all_profiles" on public.profiles
-  for all to anon, authenticated using (true) with check (true);
-
-create policy "allow_all_orders" on public.orders
-  for all to anon, authenticated using (true) with check (true);`;
 
     let sb = null;
     let currentUser = null;
@@ -1323,7 +1344,6 @@ create policy "allow_all_orders" on public.orders
     }
 
     async function checkSession() {
-      // Мгновенно восстанавливаем сохранённую сессию/профиль (если не прошло 30 дней), чтобы не показывать форму входа при перезагрузке/перезаходе
       const cached = loadCachedSession();
       if (cached?.user) {
         currentUser = cached.user;
@@ -1417,9 +1437,40 @@ create policy "allow_all_orders" on public.orders
       currentProfile = inserted || newProf;
     }
 
-
     const LOCAL_CONTACTS_KEY = 'orders_local_contacts_v1';
     const LOCAL_ASSIGNEES_KEY = 'orders_local_assignees_v1';
+    const LOCAL_PHOTOS_KEY = 'orders_completion_photos_v1';
+
+    function getLocalPhotosMap() {
+      try {
+        return JSON.parse(safeGetStorage(LOCAL_PHOTOS_KEY) || '{}') || {};
+      } catch (_e) {
+        return {};
+      }
+    }
+
+    function saveLocalOrderPhotos(orderId, photos) {
+      if (!orderId) return;
+      try {
+        const map = getLocalPhotosMap();
+        const key = String(orderId);
+        if (Array.isArray(photos) && photos.length) {
+          map[key] = photos;
+        } else {
+          delete map[key];
+        }
+        safeSetStorage(LOCAL_PHOTOS_KEY, JSON.stringify(map));
+      } catch (_e) {}
+    }
+
+    function getOrderPhotos(order) {
+      if (!order) return [];
+      if (Array.isArray(order.completion_photos) && order.completion_photos.length) {
+        return order.completion_photos;
+      }
+      const local = getLocalPhotosMap()[String(order.id)];
+      return Array.isArray(local) ? local : [];
+    }
 
     function getLocalAssigneesMap() {
       try {
@@ -1473,7 +1524,9 @@ create policy "allow_all_orders" on public.orders
       if (!order) return order;
       const local = getLocalOrderContactsMap()[String(order.id)];
       const localAsg = getLocalAssigneesMap()[String(order.id)];
+      const localPhotos = getLocalPhotosMap()[String(order.id)];
       const hasRemoteAssigned = Object.prototype.hasOwnProperty.call(order, 'assigned_to_id');
+      const remotePhotos = Array.isArray(order.completion_photos) ? order.completion_photos : [];
       return {
         ...order,
         customer_phone: (order.customer_phone && String(order.customer_phone).trim())
@@ -1487,8 +1540,267 @@ create policy "allow_all_orders" on public.orders
           : (localAsg?.assigned_to_id || null),
         assigned_to_name: hasRemoteAssigned
           ? (order.assigned_to_name || '')
-          : (localAsg?.assigned_to_name || '')
+          : (localAsg?.assigned_to_name || ''),
+        completion_photos: remotePhotos.length ? remotePhotos : (Array.isArray(localPhotos) ? localPhotos : [])
       };
+    }
+
+    // === Карусель фотоотчёта ===
+    const carouselIndexById = {};
+
+    function setCarouselSlide(carouselId, index, total) {
+      const track = document.getElementById(`${carouselId}_track`);
+      if (!track || !total) return;
+      const safeIdx = ((index % total) + total) % total;
+      carouselIndexById[carouselId] = safeIdx;
+      track.scrollTo({ left: safeIdx * track.clientWidth, behavior: 'smooth' });
+
+      const counterEl = document.getElementById(`${carouselId}_counter`);
+      if (counterEl) counterEl.textContent = `${safeIdx + 1} / ${total}`;
+
+      const dotsWrap = document.getElementById(`${carouselId}_dots`);
+      if (dotsWrap) {
+        Array.from(dotsWrap.children).forEach((dot, i) => {
+          dot.style.opacity = i === safeIdx ? '1' : '0.4';
+          dot.style.transform = i === safeIdx ? 'scale(1.2)' : 'scale(1)';
+        });
+      }
+    }
+
+    function onCarouselScroll(carouselId, total) {
+      const track = document.getElementById(`${carouselId}_track`);
+      if (!track || !total || !track.clientWidth) return;
+      const idx = Math.round(track.scrollLeft / track.clientWidth);
+      const safeIdx = Math.max(0, Math.min(total - 1, idx));
+      if (carouselIndexById[carouselId] === safeIdx) return;
+      carouselIndexById[carouselId] = safeIdx;
+
+      const counterEl = document.getElementById(`${carouselId}_counter`);
+      if (counterEl) counterEl.textContent = `${safeIdx + 1} / ${total}`;
+
+      const dotsWrap = document.getElementById(`${carouselId}_dots`);
+      if (dotsWrap) {
+        Array.from(dotsWrap.children).forEach((dot, i) => {
+          dot.style.opacity = i === safeIdx ? '1' : '0.4';
+          dot.style.transform = i === safeIdx ? 'scale(1.2)' : 'scale(1)';
+        });
+      }
+    }
+
+    function renderPhotoCarousel(photos, carouselId, compact = false) {
+      if (!Array.isArray(photos) || !photos.length) return '';
+      const activeIdx = carouselIndexById[carouselId] || 0;
+      const heightCls = compact ? 'h-36' : 'h-60 sm:h-72';
+
+      const slidesHtml = photos.map((src, idx) => `
+        <div class="carousel-slide ${heightCls} relative flex items-center justify-center bg-black/20">
+          <img src="${escapeHtml(src)}" alt="Фотоотчёт ${idx + 1}" class="w-full h-full object-cover select-none" loading="lazy" />
+        </div>
+      `).join('');
+
+      const controlsHtml = photos.length > 1
+        ? `
+          <button type="button" onclick="event.stopPropagation(); setCarouselSlide('${carouselId}', (carouselIndexById['${carouselId}'] || 0) - 1, ${photos.length})"
+            class="w-7 h-7 rounded-full border page-bg flex items-center justify-center text-sm font-bold cursor-pointer shadow">&lsaquo;</button>
+          <span id="${carouselId}_counter" class="text-[11px] font-semibold px-2 py-0.5 rounded-full page-bg border">${activeIdx + 1} / ${photos.length}</span>
+          <button type="button" onclick="event.stopPropagation(); setCarouselSlide('${carouselId}', (carouselIndexById['${carouselId}'] || 0) + 1, ${photos.length})"
+            class="w-7 h-7 rounded-full border page-bg flex items-center justify-center text-sm font-bold cursor-pointer shadow">&rsaquo;</button>
+        `
+        : `<span id="${carouselId}_counter" class="text-[11px] font-semibold px-2 py-0.5 rounded-full page-bg border">1 / 1</span>`;
+
+      const dotsHtml = photos.length > 1
+        ? `<div id="${carouselId}_dots" class="flex items-center justify-center gap-1.5 pt-1">
+            ${photos.map((_, idx) => `
+              <button type="button" onclick="event.stopPropagation(); setCarouselSlide('${carouselId}', ${idx}, ${photos.length})"
+                style="opacity: ${idx === activeIdx ? '1' : '0.4'}; transform: ${idx === activeIdx ? 'scale(1.2)' : 'scale(1)'};"
+                class="w-2 h-2 rounded-full btn-accent transition cursor-pointer" aria-label="Фото ${idx + 1}"></button>
+            `).join('')}
+          </div>`
+        : '';
+
+      return `
+        <div onclick="event.stopPropagation();" class="panel border rounded-2xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between gap-2 px-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider muted">Фотоотчёт (${photos.length})</span>
+            <div class="flex items-center gap-1.5">${controlsHtml}</div>
+          </div>
+          <div id="${carouselId}_track" onscroll="onCarouselScroll('${carouselId}', ${photos.length})"
+            class="carousel-track rounded-xl overflow-hidden border" style="border-color: var(--border);">
+            ${slidesHtml}
+          </div>
+          ${dotsHtml}
+        </div>
+      `;
+    }
+
+    // === Сжатие и сбор фото при завершении заказа ===
+    let pendingCompleteOrderId = null;
+    let draftPhotoReportList = [];
+
+    function compressImageFile(file, maxSide = 1280, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Не удалось прочитать файл'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Не удалось загрузить изображение'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSide || height > maxSide) {
+              if (width >= height) {
+                height = Math.round((height * maxSide) / width);
+                width = maxSide;
+              } else {
+                width = Math.round((width * maxSide) / height);
+                height = maxSide;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, width);
+            canvas.height = Math.max(1, height);
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return reject(new Error('Canvas недоступен'));
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function openPhotoReportModal(orderId) {
+      const order = orders.find(o => String(o.id) === String(orderId));
+      if (!order) return;
+      pendingCompleteOrderId = orderId;
+      draftPhotoReportList = [];
+      const titleEl = document.getElementById('photoReportOrderTitle');
+      if (titleEl) titleEl.textContent = order.title || '';
+      const camInput = document.getElementById('cameraPhotoInput');
+      const galInput = document.getElementById('galleryPhotoInput');
+      if (camInput) camInput.value = '';
+      if (galInput) galInput.value = '';
+      renderPhotoReportDraft();
+
+      const modal = document.getElementById('photoReportModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      requestAnimationFrame(() => modal.classList.add('m3-modal-open'));
+    }
+
+    function closePhotoReportModal() {
+      const modal = document.getElementById('photoReportModal');
+      pendingCompleteOrderId = null;
+      draftPhotoReportList = [];
+      if (!modal) return;
+      modal.classList.remove('m3-modal-open');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }, 200);
+    }
+
+    async function handlePhotoFilesSelected(event) {
+      const files = Array.from(event?.target?.files || []);
+      if (!files.length) return;
+      const statusEl = document.getElementById('photoReportStatus');
+      if (statusEl) statusEl.textContent = 'Обработка фотографий...';
+
+      for (const file of files) {
+        if (!file.type || !file.type.startsWith('image/')) continue;
+        try {
+          const dataUrl = await compressImageFile(file, 1280, 0.78);
+          draftPhotoReportList.push(dataUrl);
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      if (event.target) event.target.value = '';
+      renderPhotoReportDraft();
+    }
+
+    function removeDraftPhoto(index) {
+      if (index < 0 || index >= draftPhotoReportList.length) return;
+      draftPhotoReportList.splice(index, 1);
+      renderPhotoReportDraft();
+    }
+
+    function renderPhotoReportDraft() {
+      const grid = document.getElementById('photoReportPreviewGrid');
+      const statusEl = document.getElementById('photoReportStatus');
+      const submitBtn = document.getElementById('submitPhotoReportBtn');
+
+      if (submitBtn) {
+        submitBtn.disabled = draftPhotoReportList.length === 0;
+      }
+      if (statusEl) {
+        statusEl.textContent = draftPhotoReportList.length
+          ? `Выбрано фото: ${draftPhotoReportList.length}`
+          : 'Добавьте хотя бы одно фото с камеры или из галереи.';
+      }
+      if (!grid) return;
+
+      if (!draftPhotoReportList.length) {
+        grid.innerHTML = '';
+        return;
+      }
+
+      grid.innerHTML = draftPhotoReportList.map((src, idx) => `
+        <div class="relative rounded-xl overflow-hidden border h-28" style="border-color: var(--border);">
+          <img src="${escapeHtml(src)}" alt="Предпросмотр ${idx + 1}" class="w-full h-full object-cover" />
+          <button type="button" onclick="removeDraftPhoto(${idx})" title="Удалить фото"
+            class="w-6 h-6 rounded-full btn-del border text-xs font-bold flex items-center justify-center cursor-pointer"
+            style="position: absolute; top: 6px; right: 6px;">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    async function confirmCompleteWithPhotos() {
+      if (!pendingCompleteOrderId || !draftPhotoReportList.length) return;
+      const id = pendingCompleteOrderId;
+      const key = String(id);
+      if (busyOrderIds.has(key)) return;
+
+      const submitBtn = document.getElementById('submitPhotoReportBtn');
+      const spinner = document.getElementById('submitPhotoReportSpinner');
+      const btnText = document.getElementById('submitPhotoReportText');
+      if (submitBtn) submitBtn.disabled = true;
+      if (spinner) spinner.classList.remove('hidden');
+      if (btnText) btnText.textContent = 'Сохранение...';
+
+      setOrderBusy(key, true);
+      const photosToSave = [...draftPhotoReportList];
+      try {
+        const completedAt = new Date().toISOString();
+        let { data, error } = await sb.from('orders').update({
+          status: 'completed',
+          completed_at: completedAt,
+          completion_photos: photosToSave
+        }).eq('id', id).eq('taken_by_id', currentUser.id).select().maybeSingle();
+
+        const errMsg = `${error?.message || ''} ${error?.details || ''} ${error?.hint || ''}`;
+        if (error && (errMsg.includes('completion_photos') || errMsg.includes('column') || errMsg.includes('schema cache'))) {
+          ({ data, error } = await sb.from('orders').update({
+            status: 'completed',
+            completed_at: completedAt
+          }).eq('id', id).eq('taken_by_id', currentUser.id).select().maybeSingle());
+        }
+
+        if (error) return alert('Не удалось завершить заказ: ' + error.message);
+        if (!data) return alert('Завершить можно только взятый вами заказ');
+
+        saveLocalOrderPhotos(id, photosToSave);
+        const merged = mergeOrderWithLocalContacts({ ...data, completion_photos: photosToSave });
+        orders = orders.map(o => String(o.id) === key ? merged : o);
+        closePhotoReportModal();
+        loadInitialData({ skipProfileCheck: true, silent: true });
+      } finally {
+        setOrderBusy(key, false);
+        if (submitBtn) submitBtn.disabled = draftPhotoReportList.length === 0;
+        if (spinner) spinner.classList.add('hidden');
+        if (btnText) btnText.textContent = 'Завершить с фото';
+      }
     }
 
     function extractPhone(order) {
@@ -2013,7 +2325,6 @@ create policy "allow_all_orders" on public.orders
       btn.disabled = true;
 
       try {
-        // 1. Проверяем, существует ли профиль с такой почтой
         const { data: existing } = await sb.from('profiles').select('*').eq('email', email).maybeSingle();
 
         if (existing) {
@@ -2029,7 +2340,6 @@ create policy "allow_all_orders" on public.orders
             showEmpMsg('Этот исполнитель уже в вашей команде.');
             return;
           }
-          // Свободный исполнитель — прикрепляем к текущему работодателю
           const { error } = await sb.from('profiles').update({ employer_id: currentProfile.id }).eq('id', existing.id);
           if (error) throw error;
           showEmpMsg(`Исполнитель ${existing.display_name || email} успешно принят в команду!`);
@@ -2039,7 +2349,6 @@ create policy "allow_all_orders" on public.orders
           return;
         }
 
-        // 2. Профиля нет — создаём новый аккаунт через отдельный клиент (чтобы не разлогинивать работодателя)
         const { url, key } = getConfig();
         const tempClient = window.supabase.createClient(url, key, {
           auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
@@ -2171,13 +2480,9 @@ create policy "allow_all_orders" on public.orders
           created_by_id: currentUser.id,
           created_by_name: getUserDisplayName()
         };
-        let missingContactCols = false;
         let { data, error } = await sb.from('orders').insert(payload).select().single();
         const errText = `${error?.message || ''} ${error?.details || ''} ${error?.hint || ''}`;
         if (error && (errText.includes('employer_id') || errText.includes('customer_phone') || errText.includes('address') || errText.includes('assigned_to_id') || errText.includes('assigned_to_name') || errText.includes('schema cache') || errText.includes('column'))) {
-          if (errText.includes('customer_phone') || errText.includes('address') || errText.includes('assigned_to_') || errText.includes('schema cache') || errText.includes('column')) {
-            missingContactCols = true;
-          }
           const fallbackPayload = {
             title, description, amount,
             status: 'open',
@@ -2227,6 +2532,89 @@ create policy "allow_all_orders" on public.orders
       }
     }
 
+    function canPauseOrder(order) {
+      if (!order || !currentUser || !currentProfile) return false;
+      if (order.status === 'completed' || order.status === 'cancelled' || order.status === 'paused') return false;
+      if (isEmployer()) return true;
+      return order.status === 'taken' && String(order.taken_by_id) === String(currentUser.id);
+    }
+
+    async function pauseOrder(id) {
+      const key = String(id);
+      if (busyOrderIds.has(key)) return;
+      const order = orders.find(o => String(o.id) === key);
+      if (!canPauseOrder(order)) return;
+
+      setOrderBusy(key, true);
+      try {
+        const { data, error } = await sb
+          .from('orders')
+          .update({ status: 'paused' })
+          .eq('id', id)
+          .select()
+          .maybeSingle();
+
+        if (error) return alert('Не удалось приостановить заказ: ' + error.message);
+        if (data) {
+          orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts(data) : o);
+        }
+        loadInitialData({ skipProfileCheck: true, silent: true });
+      } finally {
+        setOrderBusy(key, false);
+      }
+    }
+
+    async function resumePausedOrder(id) {
+      const key = String(id);
+      if (busyOrderIds.has(key)) return;
+      const order = orders.find(o => String(o.id) === key);
+      if (!order || order.status !== 'paused') return;
+
+      setOrderBusy(key, true);
+      try {
+        const nextStatus = order.taken_by_id ? 'taken' : 'open';
+        const { data, error } = await sb
+          .from('orders')
+          .update({ status: nextStatus })
+          .eq('id', id)
+          .eq('status', 'paused')
+          .select()
+          .maybeSingle();
+
+        if (error) return alert('Не удалось возобновить заказ: ' + error.message);
+        if (data) {
+          orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts(data) : o);
+        }
+        loadInitialData({ skipProfileCheck: true, silent: true });
+      } finally {
+        setOrderBusy(key, false);
+      }
+    }
+
+    async function setCancelledStatus(id) {
+      const key = String(id);
+      if (busyOrderIds.has(key)) return;
+      if (!confirm('Отменить этот заказ? Он попадёт во вкладку «Завершённые» со статусом «Отменён».')) return;
+
+      setOrderBusy(key, true);
+      try {
+        const { data, error } = await sb
+          .from('orders')
+          .update({ status: 'cancelled' })
+          .eq('id', id)
+          .select()
+          .maybeSingle();
+
+        if (error) return alert('Не удалось отменить заказ: ' + error.message);
+        if (data) {
+          orders = orders.map(o => String(o.id) === key ? mergeOrderWithLocalContacts(data) : o);
+        }
+        loadInitialData({ skipProfileCheck: true, silent: true });
+      } finally {
+        setOrderBusy(key, false);
+      }
+    }
+
     async function takeOrder(id) {
       const key = String(id);
       if (busyOrderIds.has(key)) return;
@@ -2269,7 +2657,6 @@ create policy "allow_all_orders" on public.orders
           assigned_to_name: null
         }).eq('id', id).eq('status', 'open').select().maybeSingle();
         if (error && (`${error.message || ''}`.includes('assigned_to_') || `${error.message || ''}`.includes('column'))) {
-          // Если колонки ещё нет в Supabase — сбрасываем локально
           data = orders.find(o => String(o.id) === key) || null;
           error = null;
         }
@@ -2315,8 +2702,8 @@ create policy "allow_all_orders" on public.orders
           taken_by_name: null
         }).eq('id', id).eq('status', 'taken').eq('taken_by_id', currentUser.id).select().maybeSingle();
 
-        if (error) return alert('Не удалось отменить заказ: ' + error.message);
-        if (!data) return alert('Отменить можно только заказ, который в работе у вас');
+        if (error) return alert('Не удалось вернуть заказ: ' + error.message);
+        if (!data) return alert('Вернуть можно только заказ, который в работе у вас');
         orders = orders.map(o => String(o.id) === key ? data : o);
         loadInitialData({ skipProfileCheck: true, silent: true });
       } finally {
@@ -2325,54 +2712,21 @@ create policy "allow_all_orders" on public.orders
     }
 
     async function cancelOpenOrder(id) {
-      const key = String(id);
-      if (busyOrderIds.has(key)) return;
-      if (!isEmployer()) return alert('Отменять свободный заказ может только работодатель');
-      if (!confirm('Отменить и удалить этот свободный заказ?')) return;
-      setOrderBusy(key, true);
-      try {
-        const { error } = await sb.from('orders')
-          .delete()
-          .eq('id', id)
-          .eq('status', 'open')
-          .eq('employer_id', currentProfile.id);
-
-        if (error) return alert('Не удалось отменить заказ: ' + error.message);
-        orders = orders.filter(o => String(o.id) !== key);
-        if (String(selectedOrderId) === key) {
-          closeModal('orderDetailModal');
-        }
-        loadInitialData({ skipProfileCheck: true, silent: true });
-      } finally {
-        setOrderBusy(key, false);
-      }
+      return setCancelledStatus(id);
     }
 
     async function completeOrder(id) {
       const key = String(id);
       if (busyOrderIds.has(key)) return;
-      setOrderBusy(key, true);
-      try {
-        const { data, error } = await sb.from('orders').update({
-          status: 'completed',
-          completed_at: new Date().toISOString()
-        }).eq('id', id).eq('taken_by_id', currentUser.id).select().maybeSingle();
-
-        if (error) return alert('Не удалось завершить: ' + error.message);
-        if (data) {
-          orders = orders.map(o => String(o.id) === key ? data : o);
-        }
-        loadInitialData({ skipProfileCheck: true, silent: true });
-      } finally {
-        setOrderBusy(key, false);
-      }
+      openPhotoReportModal(id);
     }
 
     async function deleteCompletedOrder(id) {
       if (!isEmployer()) return alert('Удалять заказы может только работодатель');
-      if (!confirm('Удалить этот завершённый заказ?')) return;
-      const { error } = await sb.from('orders').delete().eq('id', id).eq('status', 'completed').eq('employer_id', currentProfile.id);
+      if (!confirm('Удалить этот заказ из списка завершённых?')) return;
+      const { error } = await sb.from('orders').delete().eq('id', id).in('status', ['completed', 'cancelled']).eq('employer_id', currentProfile.id);
       if (error) return alert('Не удалось удалить заказ: ' + error.message);
+      saveLocalOrderPhotos(id, []);
       if (String(selectedOrderId) === String(id)) {
         closeModal('orderDetailModal');
       }
@@ -2538,6 +2892,8 @@ create policy "allow_all_orders" on public.orders
       const fShare = amt - eShare;
       const isTakenByMe = o.taken_by_id === currentUser?.id;
       const employerRole = isEmployer();
+      const allowPause = canPauseOrder(o);
+      const photos = getOrderPhotos(o);
 
       const isBusy = busyOrderIds.has(String(o.id));
       const spinHtml = isBusy ? '<span class="spinner"></span>' : '';
@@ -2554,8 +2910,9 @@ create policy "allow_all_orders" on public.orders
           <button type="button" ${disAttr} onclick="takeOrder('${o.id}')" class="flex-1 py-3 rounded-xl border btn-accent text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">
             ${spinHtml}<span>${isBusy ? 'Обновление...' : 'Взять заказ'}</span>
           </button>
+          ${allowPause ? `<button type="button" ${disAttr} onclick="pauseOrder('${o.id}')" class="px-5 py-3 rounded-xl border panel text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">На паузу</button>` : ''}
           ${isAssignedToMe ? `<button type="button" ${disAttr} onclick="declineAssignedOrder('${o.id}')" class="px-5 py-3 rounded-xl border panel text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">Отклонить</button>` : ''}
-          ${employerRole ? `<button type="button" ${disAttr} onclick="cancelOpenOrder('${o.id}')" class="px-5 py-3 rounded-xl border btn-del text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">Отменить заказ</button>` : ''}
+          ${employerRole ? `<button type="button" ${disAttr} onclick="setCancelledStatus('${o.id}')" class="px-5 py-3 rounded-xl border btn-del text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">Отменить заказ</button>` : ''}
         </div>`;
 
       if (o.status === 'taken') {
@@ -2564,20 +2921,40 @@ create policy "allow_all_orders" on public.orders
         actionHtml = isTakenByMe
           ? `<div class="flex flex-col sm:flex-row gap-2.5">
                <button type="button" ${disAttr} onclick="completeOrder('${o.id}')" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">
-                 ${spinHtml}<span>${isBusy ? 'Сохранение...' : 'Завершить заказ'}</span>
+                 ${spinHtml}<span>${isBusy ? 'Сохранение...' : 'Завершить заказ (фотоотчёт)'}</span>
                </button>
+               ${allowPause ? `<button type="button" ${disAttr} onclick="pauseOrder('${o.id}')" class="px-5 py-3 rounded-xl border panel text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">На паузу</button>` : ''}
                <button type="button" ${disAttr} onclick="releaseOrder('${o.id}')" class="px-5 py-3 rounded-xl border panel text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">
-                 Выложить в общий доступ (свободные руки)
+                 Выложить в общий доступ
                </button>
              </div>`
           : (employerRole
               ? `<div class="flex flex-col sm:flex-row items-center justify-between gap-2.5 panel border rounded-2xl p-3">
                    <span class="text-xs muted">В работе у: <strong>${escapeHtml(o.taken_by_name || 'исполнителя')}</strong></span>
-                   <button type="button" ${disAttr} onclick="reclaimOrder('${o.id}')" class="w-full sm:w-auto px-5 py-2.5 rounded-xl border btn-del text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">
-                     ${spinHtml}<span>Отнять заказ</span>
-                   </button>
+                   <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                     ${allowPause ? `<button type="button" ${disAttr} onclick="pauseOrder('${o.id}')" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl border page-bg text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">На паузу</button>` : ''}
+                     <button type="button" ${disAttr} onclick="reclaimOrder('${o.id}')" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl border btn-del text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">
+                       ${spinHtml}<span>Отнять заказ</span>
+                     </button>
+                   </div>
                  </div>`
               : `<div class="text-center text-sm muted panel py-3 rounded-xl border">Заказ уже занят</div>`);
+      } else if (o.status === 'paused') {
+        statusText = 'Приостановлено';
+        statusClass = 'badge-paused';
+        actionHtml = `
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <button type="button" ${disAttr} onclick="resumePausedOrder('${o.id}')" class="flex-1 py-3 rounded-xl border btn-accent text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">
+              ${spinHtml}<span>${isBusy ? 'Обновление...' : 'Возобновить'}</span>
+            </button>
+            ${employerRole ? `<button type="button" ${disAttr} onclick="setCancelledStatus('${o.id}')" class="px-5 py-3 rounded-xl border btn-del text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">Отменить заказ</button>` : ''}
+          </div>`;
+      } else if (o.status === 'cancelled') {
+        statusText = 'Отменён';
+        statusClass = 'badge-cancelled';
+        actionHtml = employerRole
+          ? `<button type="button" ${disAttr} onclick="deleteCompletedOrder('${o.id}')" class="w-full py-3 rounded-xl border btn-del text-sm font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2">${spinHtml}<span>Удалить заказ</span></button>`
+          : `<div class="text-center text-sm muted panel py-3 rounded-xl border">Заказ отменён</div>`;
       } else if (o.status === 'completed') {
         statusText = 'Завершён';
         statusClass = 'badge-done';
@@ -2606,6 +2983,10 @@ create policy "allow_all_orders" on public.orders
         ? `<span class="text-2xl font-bold">${amt.toLocaleString()} ₽</span>`
         : `<span class="text-2xl font-bold text-exec">${eShare.toLocaleString()} ₽</span>`;
 
+      const photoCarouselHtml = (o.status === 'completed' && photos.length)
+        ? renderPhotoCarousel(photos, `detail_carousel_${o.id}`, false)
+        : '';
+
       document.getElementById('orderDetailContent').innerHTML = `
         <div class="space-y-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
@@ -2614,6 +2995,8 @@ create policy "allow_all_orders" on public.orders
           </div>
 
           <h2 class="text-xl sm:text-2xl font-bold leading-snug break-any">${escapeHtml(o.title)}</h2>
+
+          ${photoCarouselHtml}
 
           ${renderQuickDepartureBar(o, false)}
 
@@ -2647,7 +3030,6 @@ create policy "allow_all_orders" on public.orders
       const curYear = now.getFullYear();
 
       for (const o of orders) {
-        // Если заказ открыт и назначен конкретному исполнителю, другие исполнители его не видят
         if (!employerRole && o.status === 'open' && o.assigned_to_id && String(o.assigned_to_id) !== String(currentUser?.id)) {
           continue;
         }
@@ -2655,18 +3037,20 @@ create policy "allow_all_orders" on public.orders
         const eShare = Math.round(amt * executorPercent / 100);
         const fShare = amt - eShare;
 
-        if (o.status === 'completed') {
-          totalSum += amt;
-          founderSum += fShare;
-          execSum += eShare;
-          const name = o.taken_by_name || 'Неизвестно';
-          byExecutor[name] = (byExecutor[name] || 0) + eShare;
+        if (o.status === 'completed' || o.status === 'cancelled') {
+          if (o.status === 'completed') {
+            totalSum += amt;
+            founderSum += fShare;
+            execSum += eShare;
+            const name = o.taken_by_name || 'Неизвестно';
+            byExecutor[name] = (byExecutor[name] || 0) + eShare;
 
-          if (o.taken_by_id === currentUser?.id) {
-            myTotalSum += eShare;
-            const d = o.completed_at ? new Date(o.completed_at) : new Date(o.created_at);
-            if (d.getMonth() === curMonth && d.getFullYear() === curYear) {
-              myMonthSum += eShare;
+            if (o.taken_by_id === currentUser?.id) {
+              myTotalSum += eShare;
+              const d = o.completed_at ? new Date(o.completed_at) : new Date(o.created_at);
+              if (d.getMonth() === curMonth && d.getFullYear() === curYear) {
+                myMonthSum += eShare;
+              }
             }
           }
           completedOrders.push(o);
@@ -2718,11 +3102,13 @@ create policy "allow_all_orders" on public.orders
         const eShare = Math.round(amt * executorPercent / 100);
         const fShare = amt - eShare;
         const isTakenByMe = o.taken_by_id === currentUser?.id;
+        const photos = getOrderPhotos(o);
 
         const isBusy = busyOrderIds.has(String(o.id));
         const spinHtml = isBusy ? '<span class="spinner"></span>' : '';
         const disAttr = isBusy ? 'disabled' : '';
         const padCls = isRow ? 'px-3 py-1.5' : 'w-full py-2';
+        const secBtnCls = isRow ? 'px-2.5 py-1.5' : 'w-full py-1.5';
 
         const isAssignedToMe = o.status === 'open' && o.assigned_to_id && String(o.assigned_to_id) === String(currentUser?.id);
         const isAssignedToSomeone = o.status === 'open' && Boolean(o.assigned_to_id);
@@ -2737,8 +3123,8 @@ create policy "allow_all_orders" on public.orders
             <button type="button" ${disAttr} onclick="event.stopPropagation(); takeOrder('${o.id}')" class="${padCls} rounded-xl border btn-accent text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1.5">
               ${spinHtml}<span>${isBusy ? 'Ждите...' : 'Взять'}</span>
             </button>
-            ${isAssignedToMe ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); declineAssignedOrder('${o.id}')" class="${isRow ? 'px-2.5 py-1.5' : 'w-full py-1.5'} rounded-xl border panel text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1">Отклонить</button>` : ''}
-            ${employerRole ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); cancelOpenOrder('${o.id}')" class="${isRow ? 'px-2.5 py-1.5' : 'w-full py-1.5'} rounded-xl border btn-del text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1">Отменить</button>` : ''}
+            ${isAssignedToMe ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); declineAssignedOrder('${o.id}')" class="${secBtnCls} rounded-xl border panel text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1">Отклонить</button>` : ''}
+            ${employerRole ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); setCancelledStatus('${o.id}')" class="${secBtnCls} rounded-xl border btn-del text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1">Отменить</button>` : ''}
           </div>`;
 
         if (o.status === 'taken') {
@@ -2749,8 +3135,8 @@ create policy "allow_all_orders" on public.orders
                  <button type="button" ${disAttr} onclick="event.stopPropagation(); completeOrder('${o.id}')" class="${padCls} rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1.5">
                    ${spinHtml}<span>${isBusy ? 'Ждите...' : 'Завершить'}</span>
                  </button>
-                 <button type="button" ${disAttr} onclick="event.stopPropagation(); releaseOrder('${o.id}')" class="${isRow ? 'px-2.5 py-1.5' : 'w-full py-1.5'} rounded-xl border panel text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1">
-                   Отменить
+                 <button type="button" ${disAttr} onclick="event.stopPropagation(); releaseOrder('${o.id}')" class="${secBtnCls} rounded-xl border panel text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1">
+                   Вернуть
                  </button>
                </div>`
             : (employerRole
@@ -2758,6 +3144,20 @@ create policy "allow_all_orders" on public.orders
                      ${spinHtml}<span>${isBusy ? 'Ждите...' : 'Отнять'}</span>
                    </button>`
                 : `<div class="text-center text-xs muted panel ${isRow ? 'px-3 py-1.5' : 'py-1.5'} rounded-xl border">Занят</div>`);
+        } else if (o.status === 'paused') {
+          badge = `<span class="text-[11px] px-2 py-0.5 rounded-full badge-paused font-semibold">Приостановлено</span>`;
+          actionBtn = `
+            <div class="flex ${isRow ? 'items-center gap-1.5' : 'flex-col gap-1.5'}">
+              <button type="button" ${disAttr} onclick="event.stopPropagation(); resumePausedOrder('${o.id}')" class="${padCls} rounded-xl border btn-accent text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1.5">
+                ${spinHtml}<span>${isBusy ? 'Ждите...' : 'Возобновить'}</span>
+              </button>
+              ${employerRole ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); setCancelledStatus('${o.id}')" class="${secBtnCls} rounded-xl border btn-del text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1">Отменить</button>` : ''}
+            </div>`;
+        } else if (o.status === 'cancelled') {
+          badge = `<span class="text-[11px] px-2 py-0.5 rounded-full badge-cancelled font-semibold">Отменён</span>`;
+          actionBtn = employerRole
+            ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); deleteCompletedOrder('${o.id}')" class="${padCls} rounded-xl border btn-del text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1.5">${spinHtml}<span>Удалить</span></button>`
+            : '';
         } else if (o.status === 'completed') {
           badge = `<span class="text-[11px] px-2 py-0.5 rounded-full badge-done font-semibold">Завершён</span>`;
           actionBtn = employerRole
@@ -2782,20 +3182,26 @@ create policy "allow_all_orders" on public.orders
           : '';
 
         const priceLabel = employerRole ? `${amt.toLocaleString()} ₽` : `${eShare.toLocaleString()} ₽`;
+        const cardCarouselHtml = (o.status === 'completed' && photos.length)
+          ? renderPhotoCarousel(photos, `card_carousel_${o.id}`, true)
+          : '';
 
         if (isRow) {
           return `
-            <div data-order-card-id="${o.id}" onclick="openOrderDetail('${o.id}', this)" class="m3-card-anim ${enterCls} surface rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3 cursor-pointer ${cardExtra}">
-              <div class="flex items-center gap-3 min-w-0 flex-1">
-                <h3 class="font-semibold text-sm truncate">${escapeHtml(o.title)}</h3>
-                ${badge}
-                ${showDesc && o.description ? `<span class="text-xs muted truncate hidden md:inline">${escapeHtml(o.description)}</span>` : ''}
+            <div data-order-card-id="${o.id}" onclick="openOrderDetail('${o.id}', this)" class="m3-card-anim ${enterCls} surface rounded-xl border px-4 py-3 flex flex-col gap-2.5 cursor-pointer ${cardExtra}">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                  <h3 class="font-semibold text-sm truncate">${escapeHtml(o.title)}</h3>
+                  ${badge}
+                  ${showDesc && o.description ? `<span class="text-xs muted truncate hidden md:inline">${escapeHtml(o.description)}</span>` : ''}
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  ${renderQuickDepartureBar(o, true)}
+                  <span class="font-bold text-sm whitespace-nowrap ${employerRole ? '' : 'text-exec'}">${priceLabel}</span>
+                  ${actionBtn}
+                </div>
               </div>
-              <div class="flex flex-wrap items-center gap-2.5">
-                ${renderQuickDepartureBar(o, true)}
-                <span class="font-bold text-sm whitespace-nowrap ${employerRole ? '' : 'text-exec'}">${priceLabel}</span>
-                ${actionBtn}
-              </div>
+              ${cardCarouselHtml}
             </div>
           `;
         }
@@ -2808,6 +3214,7 @@ create policy "allow_all_orders" on public.orders
                 <span class="font-bold text-sm whitespace-nowrap ${employerRole ? '' : 'text-exec'}">${priceLabel}</span>
               </div>
               <div class="flex flex-wrap">${badge}</div>
+              ${cardCarouselHtml}
               ${descHtml}
               ${splitHtml}
             </div>
@@ -2858,9 +3265,12 @@ create policy "allow_all_orders" on public.orders
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        ['orderDetailModal', 'createModal', 'settingsModal', 'devSettingsModal'].forEach(id => {
+        ['orderDetailModal', 'photoReportModal', 'createModal', 'settingsModal', 'devSettingsModal'].forEach(id => {
           const el = document.getElementById(id);
-          if (el && !el.classList.contains('hidden')) closeModal(id);
+          if (el && !el.classList.contains('hidden')) {
+            if (id === 'photoReportModal') closePhotoReportModal();
+            else closeModal(id);
+          }
         });
       }
     });
@@ -2870,7 +3280,6 @@ create policy "allow_all_orders" on public.orders
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[m]));
     }
-
 
     window.addEventListener('error', function(ev) {
       const b = document.getElementById('mobileDiagBanner');
@@ -2919,13 +3328,12 @@ create policy "allow_all_orders" on public.orders
         }
       }
 
-      titleEl.addEventListener('pointerdown', (e) => {
+      titleEl.addEventListener('pointerdown', () => {
         if (tapResetTimer) {
           clearTimeout(tapResetTimer);
           tapResetTimer = null;
         }
         if (tapCount === 5) {
-          // 6-е нажатие: запускаем удержание на 5 секунд
           if (holdTimer) clearTimeout(holdTimer);
           holdTimer = setTimeout(() => {
             resetGesture();
@@ -2936,7 +3344,6 @@ create policy "allow_all_orders" on public.orders
 
       function handlePointerEnd() {
         if (holdTimer) {
-          // Отпустили раньше 5 секунд на 6-м нажатии
           clearTimeout(holdTimer);
           holdTimer = null;
           resetGesture();
