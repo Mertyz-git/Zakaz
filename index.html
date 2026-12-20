@@ -3926,7 +3926,6 @@ function renderOrders(loading=false) {
     const eShare = Math.round(amt * executorPercent / 100);
     const fShare = amt - eShare;
     const isTakenByMe = o.taken_by_id === currentUser?.id;
-    const allowPause = canPauseOrder(o);
     const allowResume = canResumeOrder(o);
     const photos = getOrderPhotos(o);
     const clientName = extractClientName(o);
@@ -3938,6 +3937,7 @@ function renderOrders(loading=false) {
     const padCls = isRow ? 'px-3 py-1.5' : 'w-full py-2';
     const secBtnCls = isRow ? 'px-2.5 py-1.5' : 'w-full py-1.5';
 
+    // кнопки «на паузу» и «отменить» оставляем только внутри раскрытого заказа
     const isAssignedToMe = o.status === 'open' && o.assigned_to_id && String(o.assigned_to_id) === String(currentUser?.id);
     const isAssignedToSomeone = o.status === 'open' && Boolean(o.assigned_to_id);
     let cardExtra = isAssignedToSomeone ? 'order-card-taken' : '';
@@ -3951,9 +3951,7 @@ function renderOrders(loading=false) {
         <button type="button" ${disAttr} onclick="event.stopPropagation(); takeOrder('${o.id}')" class="${padCls} border btn-accent text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1.5">
           ${spinHtml}<span>${isBusy ? 'Ждите...' : 'Взять'}</span>
         </button>
-        ${allowPause ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); pauseOrder('${o.id}')" class="${secBtnCls} rounded-full border btn-tonal text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1">На паузу</button>` : ''}
         ${isAssignedToMe ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); declineAssignedOrder('${o.id}')" class="${secBtnCls} rounded-full border panel text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1">Отклонить</button>` : ''}
-        ${employerRole ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); setCancelledStatus('${o.id}')" class="${secBtnCls} border btn-del text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1">Отменить</button>` : ''}
       </div>`;
 
     if (o.status === 'taken') {
@@ -3975,15 +3973,11 @@ function renderOrders(loading=false) {
           : `<div class="text-center text-xs muted panel ${isRow ? 'px-3 py-1.5' : 'py-1.5'} rounded-full border">Занят</div>`);
     } else if (o.status === 'paused') {
       badge = `<span class="text-[11px] px-2 py-0.5 rounded-full badge-paused font-semibold">Приостановлено</span>`;
-      actionBtn = `
-        <div class="flex ${isRow ? 'items-center gap-1.5' : 'flex-col gap-1.5'}">
-          ${allowResume
-            ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); resumePausedOrder('${o.id}')" class="${padCls} border btn-accent text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1.5">
-              ${spinHtml}<span>${isBusy ? 'Ждите...' : 'Возобновить'}</span>
-            </button>`
-            : `<div class="text-center text-xs muted panel ${isRow ? 'px-2.5 py-1' : 'py-1.5'} rounded-full border">На паузе</div>`}
-          ${employerRole ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); setCancelledStatus('${o.id}')" class="${secBtnCls} border btn-del text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1">Отменить</button>` : ''}
-        </div>`;
+      actionBtn = allowResume
+        ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); resumePausedOrder('${o.id}')" class="${padCls} border btn-accent text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1.5">
+          ${spinHtml}<span>${isBusy ? 'Ждите...' : 'Возобновить'}</span>
+        </button>`
+        : `<div class="text-center text-xs muted panel ${isRow ? 'px-2.5 py-1' : 'py-1.5'} rounded-full border">На паузе</div>`;
     } else if (o.status === 'cancelled') {
       badge = `<span class="text-[11px] px-2 py-0.5 rounded-full badge-cancelled font-semibold">Отменён</span>`;
       actionBtn = employerRole
