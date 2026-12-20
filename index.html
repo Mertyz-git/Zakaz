@@ -732,9 +732,9 @@ body.theme-dark .m3-card-anim:hover {
   </section>
 
   <section id="appSection" class="space-y-5 hidden">
-    <div id="liteInfoBanner" class="hidden panel border rounded-2xl px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
-      <span>Лайт-версия: лимит до <strong>10</strong> заказов и плановый выход из сессии каждые <strong>15 дней</strong>.</span>
-      <span id="liteOrdersCounter" class="font-semibold"></span>
+    <div id="liteInfoBanner" class="hidden panel border rounded-2xl px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 min-w-0">
+      <span class="min-w-0 break-words leading-relaxed"><span class="inline-block">Лайт</span>-версия: лимит до <strong>10</strong> заказов и плановый выход из сессии каждые <strong>15 дней</strong>.</span>
+      <span id="liteOrdersCounter" class="font-semibold whitespace-nowrap shrink-0"></span>
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -783,8 +783,8 @@ body.theme-dark .m3-card-anim:hover {
         <div id="clientMsg" class="text-xs hidden rounded-xl px-3 py-2 border"></div>
       </div>
 
-      <div id="liteClientsNotice" class="hidden border rounded-2xl panel p-3.5 text-xs muted">
-        В лайт-версии ручное добавление в справочник отключено — заказчики собираются автоматически из заказов.
+      <div id="liteClientsNotice" class="hidden border rounded-2xl panel p-3.5 text-xs muted break-words">
+        В <span class="inline-block">лайт</span>-версии ручное добавление в справочник отключено — заказчики собираются автоматически из заказов.
       </div>
 
       <div class="border rounded-2xl panel p-4 space-y-2.5">
@@ -1358,11 +1358,11 @@ function getShareLabels(order=null,overrideExecutorId=null) {
     return {
       combined: true,
       bothLabel: 'Доля работодателя-исполнителя',
-      bothShort: 'р.д-исп',
+      bothShort: 'Р-И',
       executorLabel: 'Доля работодателя-исполнителя',
       employerLabel: 'Доля работодателя-исполнителя',
-      executorShort: 'р.д-исп',
-      employerShort: 'р.д-исп'
+      executorShort: 'Р-И',
+      employerShort: 'Р-И'
     };
   }
 
@@ -1372,8 +1372,8 @@ function getShareLabels(order=null,overrideExecutorId=null) {
     bothShort: null,
     executorLabel: 'Доля исполнителя',
     employerLabel: 'Доля работодателя',
-    executorShort: 'исп',
-    employerShort: 'р.д'
+    executorShort: 'И',
+    employerShort: 'Р'
   };
 }
 
@@ -4259,17 +4259,23 @@ function renderOrders(loading=false) {
 
     const splitHtml = showSplit
       ? (labels.combined
-        ? `<div class="text-[11px] panel rounded-xl px-2.5 py-1.5 border flex justify-between gap-1">
-          <span class="muted truncate">${labels.bothShort}:</span>
+        ? `<div class="text-[11px] panel rounded-xl px-2.5 py-1.5 border flex items-center justify-between gap-2">
+          <span class="px-1.5 py-0.5 rounded-full badge-done font-bold text-[10px] shrink-0">${labels.bothShort}</span>
           <strong class="text-exec whitespace-nowrap">${amt.toLocaleString()} ₽</strong>
         </div>`
         : (employerRole
-          ? `<div class="text-[11px] panel rounded-xl px-2.5 py-1.5 border flex justify-between gap-1">
-            <span class="truncate">${labels.executorShort}: <strong class="text-exec">${eShare.toLocaleString()} ₽</strong></span>
-            <span class="truncate">${labels.employerShort}: <strong class="text-founder">${fShare.toLocaleString()} ₽</strong></span>
+          ? `<div class="text-[11px] panel rounded-xl px-2.5 py-1.5 border flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1 min-w-0">
+              <span class="px-1.5 py-0.5 rounded-full badge-done font-bold text-[10px] shrink-0">${labels.executorShort}</span>
+              <strong class="text-exec whitespace-nowrap">${eShare.toLocaleString()} ₽</strong>
+            </span>
+            <span class="inline-flex items-center gap-1 min-w-0">
+              <span class="px-1.5 py-0.5 rounded-full badge-taken font-bold text-[10px] shrink-0">${labels.employerShort}</span>
+              <strong class="text-founder whitespace-nowrap">${fShare.toLocaleString()} ₽</strong>
+            </span>
           </div>`
-          : `<div class="text-[11px] panel rounded-xl px-2.5 py-1.5 border flex justify-between gap-1">
-            <span class="muted truncate">${labels.executorShort} (${executorPercent}%):</span>
+          : `<div class="text-[11px] panel rounded-xl px-2.5 py-1.5 border flex items-center justify-between gap-2">
+            <span class="px-1.5 py-0.5 rounded-full badge-done font-bold text-[10px] shrink-0">${labels.executorShort}</span>
             <strong class="text-exec whitespace-nowrap">${eShare.toLocaleString()} ₽</strong>
           </div>`))
       : '';
