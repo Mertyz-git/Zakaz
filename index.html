@@ -613,46 +613,59 @@ body.theme-dark .m3-card-anim:hover {
   scroll-snap-align: start;
 }
 
-/* Шапка с логотипом в лайт и полной версиях */
+/* Шапка с крупным заголовком в лайт и полной версиях */
 .brand-logo-wrap {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  max-height: 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 46px;
+  max-height: 60px;
+  overflow: hidden;
 }
 
-.brand-logo-img {
+.brand-title-main {
   display: block;
-  width: auto;
-  height: 46px;
-  max-height: 52px;
-  max-width: 190px;
-  object-fit: contain;
-  object-position: left center;
-  user-select: none;
-  -webkit-user-drag: none;
+  width: 100%;
+  font-size: clamp(1.45rem, 6.4vw, 2.15rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+  transform: translateY(-2px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-title-lite {
+  display: block;
+  margin-top: 2px;
+  font-size: clamp(0.85rem, 3.3vw, 1.05rem);
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  line-height: 1.02;
+  opacity: 0.9;
+  white-space: nowrap;
 }
 
 @media (min-width: 640px) {
-  .brand-logo-img {
-    height: 52px;
-    max-height: 56px;
-    max-width: 230px;
+  .brand-logo-wrap {
+    min-height: 52px;
+    max-height: 64px;
+  }
+
+  .brand-title-main {
+    font-size: clamp(1.85rem, 3.4vw, 2.35rem);
+    line-height: 1;
+  }
+
+  .brand-title-lite {
+    font-size: 1.05rem;
   }
 }
-
-.brand-logo-lite-badge {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 6px;
-  padding: 2px 7px;
-  border-radius: 9999px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: lowercase;
-  background-color: var(--tonal-bg);
-  color: var(--tonal-text);
   line-height: 1.2;
 }
 </style>
@@ -665,9 +678,8 @@ body.theme-dark .m3-card-anim:hover {
   </div>
   <div class="max-w-5xl mx-auto px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 sm:gap-3">
     <div id="appHeaderTitle" class="brand-logo-wrap flex-1 min-w-0 select-none cursor-default">
-      <img id="appHeaderLogo" src="./Без названия49_20261220122517(1).png" alt="Мой заказ"
-        class="brand-logo-img">
-      <span id="appHeaderLiteBadge" class="brand-logo-lite-badge hidden">lite</span>
+      <span id="appHeaderMainTitle" class="brand-title-main">Мой заказ</span>
+      <span id="appHeaderLiteSub" class="brand-title-lite hidden">lite</span>
     </div>
 
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -1387,21 +1399,24 @@ function ensureLiteCycleStarted() {
 }
 
 function applyAppModeUI() {
-  const logoEl = document.getElementById('appHeaderLogo');
-  if (logoEl) {
-    logoEl.src = getLogoSrcForMode();
-    logoEl.alt = isLiteMode() ? 'Мой заказ lite' : 'Мой заказ';
+  const mainTitleEl = document.getElementById('appHeaderMainTitle');
+  if (mainTitleEl) {
+    mainTitleEl.textContent = 'Мой заказ';
   }
 
-  const liteBadge = document.getElementById('appHeaderLiteBadge');
-  if (liteBadge) {
-    liteBadge.classList.toggle('hidden', !isLiteMode());
+  const liteSubEl = document.getElementById('appHeaderLiteSub');
+  if (liteSubEl) {
+    liteSubEl.textContent = 'lite';
+    liteSubEl.classList.toggle('hidden', !isLiteMode());
   }
+
+  document.title = isLiteMode() ? 'Мой заказ lite' : 'Мой заказ';
 
   const banner = document.getElementById('liteInfoBanner');
   if (banner) {
     banner.innerHTML = '';
     banner.classList.add('hidden');
+  }
   }
 
   const addClientBlock = document.getElementById('addClientFormBlock');
