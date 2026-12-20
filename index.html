@@ -584,7 +584,8 @@
     #createModal,
     #settingsModal,
     #devSettingsModal,
-    #photoReportModal {
+    #photoReportModal,
+    #photoLightboxModal {
       opacity: 0;
       transition: opacity 220ms var(--m3-ease-standard);
     }
@@ -593,14 +594,16 @@
     #createModal.m3-modal-open,
     #settingsModal.m3-modal-open,
     #devSettingsModal.m3-modal-open,
-    #photoReportModal.m3-modal-open {
+    #photoReportModal.m3-modal-open,
+    #photoLightboxModal.m3-modal-open {
       opacity: 1;
     }
 
     #createModal > div,
     #settingsModal > div,
     #devSettingsModal > div,
-    #photoReportModal > div {
+    #photoReportModal > div,
+    #photoLightboxModal > div {
       opacity: 0;
       transform: translateY(12px) scale(0.95);
       transition: transform 260ms var(--m3-ease-decel), opacity 190ms var(--m3-ease-decel);
@@ -609,7 +612,8 @@
     #createModal.m3-modal-open > div,
     #settingsModal.m3-modal-open > div,
     #devSettingsModal.m3-modal-open > div,
-    #photoReportModal.m3-modal-open > div {
+    #photoReportModal.m3-modal-open > div,
+    #photoLightboxModal.m3-modal-open > div {
       opacity: 1;
       transform: translateY(0) scale(1);
     }
@@ -617,7 +621,8 @@
     #createModal:not(.m3-modal-open) > div,
     #settingsModal:not(.m3-modal-open) > div,
     #devSettingsModal:not(.m3-modal-open) > div,
-    #photoReportModal:not(.m3-modal-open) > div {
+    #photoReportModal:not(.m3-modal-open) > div,
+    #photoLightboxModal:not(.m3-modal-open) > div {
       opacity: 0;
       transform: translateY(8px) scale(0.96);
       transition: transform 190ms var(--m3-ease-accel), opacity 170ms var(--m3-ease-accel);
@@ -800,6 +805,39 @@
         </button>
       </div>
       <div id="orderDetailContent" class="flex flex-col justify-between gap-5"></div>
+    </div>
+  </div>
+
+  <!-- Полноэкранный просмотр фотоотчёта (лайтбокс) -->
+  <div id="photoLightboxModal" class="fixed inset-0 bg-black/90 z-[60] hidden items-center justify-center p-3 sm:p-6" onclick="if(event.target===this) closePhotoLightbox()">
+    <div class="w-full max-w-4xl max-h-[94dvh] flex flex-col gap-3" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between gap-3 text-white">
+        <span id="lightboxCounter" class="text-xs sm:text-sm font-semibold px-3 py-1 rounded-full bg-white/15">1 / 1</span>
+        <div class="flex items-center gap-2">
+          <button id="lightboxZoomBtn" type="button" onclick="toggleLightboxZoom()"
+            class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-semibold transition cursor-pointer">
+            Увеличить
+          </button>
+          <button type="button" onclick="closePhotoLightbox()"
+            class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-xl leading-none transition cursor-pointer"
+            aria-label="Закрыть">&times;</button>
+        </div>
+      </div>
+
+      <div id="lightboxViewport" class="relative flex-1 min-h-0 rounded-2xl bg-black/50 border border-white/15 overflow-auto flex items-center justify-center">
+        <img id="lightboxImage" src="" alt="Полное фото" onclick="toggleLightboxZoom()"
+          class="max-w-full max-h-[78dvh] w-auto h-auto object-contain select-none transition-transform duration-200 cursor-zoom-in" />
+
+        <button id="lightboxPrevBtn" type="button" onclick="stepPhotoLightbox(-1)"
+          class="w-10 h-10 rounded-full bg-black/65 hover:bg-black/85 text-white border border-white/20 flex items-center justify-center text-xl font-bold transition cursor-pointer"
+          style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%);"
+          aria-label="Предыдущее фото">&lsaquo;</button>
+
+        <button id="lightboxNextBtn" type="button" onclick="stepPhotoLightbox(1)"
+          class="w-10 h-10 rounded-full bg-black/65 hover:bg-black/85 text-white border border-white/20 flex items-center justify-center text-xl font-bold transition cursor-pointer"
+          style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%);"
+          aria-label="Следующее фото">&rsaquo;</button>
+      </div>
     </div>
   </div>
 
@@ -1549,8 +1587,101 @@
       };
     }
 
-    // === Карусель фотоотчёта ===
+    // === Карусель фотоотчёта и полноэкранный лайтбокс ===
     const carouselIndexById = {};
+    const orderPhotosByKey = {};
+    let lightboxPhotos = [];
+    let lightboxIndex = 0;
+    let lightboxZoomed = false;
+
+    function applyLightboxZoomState() {
+      const img = document.getElementById('lightboxImage');
+      const btn = document.getElementById('lightboxZoomBtn');
+      if (!img) return;
+      if (lightboxZoomed) {
+        img.style.maxWidth = 'none';
+        img.style.maxHeight = 'none';
+        img.style.width = 'auto';
+        img.style.height = 'auto';
+        img.style.transform = 'scale(1.65)';
+        img.style.transformOrigin = 'center center';
+        img.classList.remove('cursor-zoom-in');
+        img.classList.add('cursor-zoom-out');
+        if (btn) btn.textContent = 'Уменьшить';
+      } else {
+        img.style.maxWidth = '100%';
+        img.style.maxHeight = '78dvh';
+        img.style.width = 'auto';
+        img.style.height = 'auto';
+        img.style.transform = 'scale(1)';
+        img.classList.remove('cursor-zoom-out');
+        img.classList.add('cursor-zoom-in');
+        if (btn) btn.textContent = 'Увеличить';
+      }
+    }
+
+    function renderPhotoLightbox() {
+      const img = document.getElementById('lightboxImage');
+      const counter = document.getElementById('lightboxCounter');
+      const prevBtn = document.getElementById('lightboxPrevBtn');
+      const nextBtn = document.getElementById('lightboxNextBtn');
+      const vp = document.getElementById('lightboxViewport');
+      if (!img || !lightboxPhotos.length) return;
+
+      const total = lightboxPhotos.length;
+      lightboxIndex = ((lightboxIndex % total) + total) % total;
+      img.src = lightboxPhotos[lightboxIndex];
+      if (counter) counter.textContent = `${lightboxIndex + 1} / ${total}`;
+      if (prevBtn) prevBtn.classList.toggle('hidden', total <= 1);
+      if (nextBtn) nextBtn.classList.toggle('hidden', total <= 1);
+      lightboxZoomed = false;
+      applyLightboxZoomState();
+      if (vp) {
+        vp.scrollLeft = 0;
+        vp.scrollTop = 0;
+      }
+    }
+
+    function openPhotoLightbox(photosOrKey, startIndex = 0) {
+      const list = Array.isArray(photosOrKey)
+        ? photosOrKey
+        : (orderPhotosByKey[String(photosOrKey)] || []);
+      if (!Array.isArray(list) || !list.length) return;
+      clearModalTimer('photoLightboxModal');
+      lightboxPhotos = list;
+      lightboxIndex = Math.max(0, Math.min(list.length - 1, Number(startIndex) || 0));
+      renderPhotoLightbox();
+
+      const modal = document.getElementById('photoLightboxModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      requestAnimationFrame(() => modal.classList.add('m3-modal-open'));
+    }
+
+    function closePhotoLightbox() {
+      const modal = document.getElementById('photoLightboxModal');
+      if (!modal) return;
+      clearModalTimer('photoLightboxModal');
+      lightboxZoomed = false;
+      modal.classList.remove('m3-modal-open');
+      modalCloseTimers['photoLightboxModal'] = setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        delete modalCloseTimers['photoLightboxModal'];
+      }, 200);
+    }
+
+    function stepPhotoLightbox(delta) {
+      if (!lightboxPhotos.length) return;
+      lightboxIndex = (lightboxIndex + delta + lightboxPhotos.length) % lightboxPhotos.length;
+      renderPhotoLightbox();
+    }
+
+    function toggleLightboxZoom() {
+      lightboxZoomed = !lightboxZoomed;
+      applyLightboxZoomState();
+    }
 
     function setCarouselSlide(carouselId, index, total) {
       const track = document.getElementById(`${carouselId}_track`);
@@ -1593,24 +1724,30 @@
 
     function renderPhotoCarousel(photos, carouselId, compact = false) {
       if (!Array.isArray(photos) || !photos.length) return '';
+      orderPhotosByKey[carouselId] = photos;
       const activeIdx = carouselIndexById[carouselId] || 0;
-      const heightCls = compact ? 'h-36' : 'h-60 sm:h-72';
+      const heightCls = compact ? 'h-44' : 'h-64 sm:h-80';
 
       const slidesHtml = photos.map((src, idx) => `
-        <div class="carousel-slide ${heightCls} relative flex items-center justify-center bg-black/20">
-          <img src="${escapeHtml(src)}" alt="Фотоотчёт ${idx + 1}" class="w-full h-full object-cover select-none" loading="lazy" />
+        <div class="carousel-slide ${heightCls} relative flex items-center justify-center bg-black/10 p-1.5">
+          <img src="${escapeHtml(src)}" alt="Фотоотчёт ${idx + 1}"
+            onclick="event.stopPropagation(); openPhotoLightbox('${carouselId}', ${idx})"
+            title="Нажмите, чтобы открыть фото полностью"
+            class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg select-none cursor-zoom-in" loading="lazy" />
         </div>
       `).join('');
 
-      const controlsHtml = photos.length > 1
-        ? `
-          <button type="button" onclick="event.stopPropagation(); setCarouselSlide('${carouselId}', (carouselIndexById['${carouselId}'] || 0) - 1, ${photos.length})"
-            class="w-7 h-7 rounded-full border page-bg flex items-center justify-center text-sm font-bold cursor-pointer shadow">&lsaquo;</button>
-          <span id="${carouselId}_counter" class="text-[11px] font-semibold px-2 py-0.5 rounded-full page-bg border">${activeIdx + 1} / ${photos.length}</span>
-          <button type="button" onclick="event.stopPropagation(); setCarouselSlide('${carouselId}', (carouselIndexById['${carouselId}'] || 0) + 1, ${photos.length})"
-            class="w-7 h-7 rounded-full border page-bg flex items-center justify-center text-sm font-bold cursor-pointer shadow">&rsaquo;</button>
-        `
-        : `<span id="${carouselId}_counter" class="text-[11px] font-semibold px-2 py-0.5 rounded-full page-bg border">1 / 1</span>`;
+      const controlsHtml = `
+        <button type="button" onclick="event.stopPropagation(); openPhotoLightbox('${carouselId}', carouselIndexById['${carouselId}'] || 0)"
+          class="px-2.5 py-0.5 rounded-full border page-bg text-[11px] font-semibold cursor-pointer">Открыть фото</button>
+        ${photos.length > 1
+          ? `<button type="button" onclick="event.stopPropagation(); setCarouselSlide('${carouselId}', (carouselIndexById['${carouselId}'] || 0) - 1, ${photos.length})"
+              class="w-7 h-7 rounded-full border page-bg flex items-center justify-center text-sm font-bold cursor-pointer shadow">&lsaquo;</button>
+             <span id="${carouselId}_counter" class="text-[11px] font-semibold px-2 py-0.5 rounded-full page-bg border">${activeIdx + 1} / ${photos.length}</span>
+             <button type="button" onclick="event.stopPropagation(); setCarouselSlide('${carouselId}', (carouselIndexById['${carouselId}'] || 0) + 1, ${photos.length})"
+              class="w-7 h-7 rounded-full border page-bg flex items-center justify-center text-sm font-bold cursor-pointer shadow">&rsaquo;</button>`
+          : `<span id="${carouselId}_counter" class="text-[11px] font-semibold px-2 py-0.5 rounded-full page-bg border">1 / 1</span>`}
+      `;
 
       const dotsHtml = photos.length > 1
         ? `<div id="${carouselId}_dots" class="flex items-center justify-center gap-1.5 pt-1">
@@ -1624,7 +1761,7 @@
 
       return `
         <div onclick="event.stopPropagation();" class="panel border rounded-2xl p-2.5 space-y-2">
-          <div class="flex items-center justify-between gap-2 px-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-1">
             <span class="text-[11px] font-bold uppercase tracking-wider muted">Фотоотчёт (${photos.length})</span>
             <div class="flex items-center gap-1.5">${controlsHtml}</div>
           </div>
@@ -1641,7 +1778,7 @@
     let pendingCompleteOrderId = null;
     let draftPhotoReportList = [];
 
-    function compressImageFile(file, maxSide = 1280, quality = 0.8) {
+    function compressImageFile(file, maxSide = 1600, quality = 0.85) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = () => reject(new Error('Не удалось прочитать файл'));
@@ -1714,7 +1851,7 @@
       for (const file of files) {
         if (!file.type || !file.type.startsWith('image/')) continue;
         try {
-          const dataUrl = await compressImageFile(file, 1280, 0.78);
+          const dataUrl = await compressImageFile(file, 1600, 0.85);
           draftPhotoReportList.push(dataUrl);
         } catch (err) {
           console.error(err);
@@ -1740,7 +1877,7 @@
       }
       if (statusEl) {
         statusEl.textContent = draftPhotoReportList.length
-          ? `Выбрано фото: ${draftPhotoReportList.length}`
+          ? `Выбрано фото: ${draftPhotoReportList.length} (нажмите на фото, чтобы посмотреть целиком)`
           : 'Добавьте хотя бы одно фото с камеры или из галереи.';
       }
       if (!grid) return;
@@ -1751,9 +1888,11 @@
       }
 
       grid.innerHTML = draftPhotoReportList.map((src, idx) => `
-        <div class="relative rounded-xl overflow-hidden border h-28" style="border-color: var(--border);">
-          <img src="${escapeHtml(src)}" alt="Предпросмотр ${idx + 1}" class="w-full h-full object-cover" />
-          <button type="button" onclick="removeDraftPhoto(${idx})" title="Удалить фото"
+        <div class="relative rounded-xl overflow-hidden border h-28 bg-black/10 flex items-center justify-center p-1" style="border-color: var(--border);">
+          <img src="${escapeHtml(src)}" alt="Предпросмотр ${idx + 1}"
+            onclick="openPhotoLightbox(draftPhotoReportList, ${idx})"
+            class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg cursor-zoom-in" />
+          <button type="button" onclick="event.stopPropagation(); removeDraftPhoto(${idx})" title="Удалить фото"
             class="w-6 h-6 rounded-full btn-del border text-xs font-bold flex items-center justify-center cursor-pointer"
             style="position: absolute; top: 6px; right: 6px;">&times;</button>
         </div>
@@ -3170,7 +3309,8 @@
         }
 
         const photoCountBadge = (o.status === 'completed' && photos.length)
-          ? `<span class="text-[11px] px-2 py-0.5 rounded-full panel border font-medium">Фото: ${photos.length}</span>`
+          ? `<button type="button" onclick="event.stopPropagation(); openPhotoLightbox(${JSON.stringify(photos).replace(/"/g, '&quot;')}, 0)"
+               class="text-[11px] px-2 py-0.5 rounded-full panel border font-medium cursor-pointer hover:border-indigo-400 transition">Фото: ${photos.length}</button>`
           : '';
 
         const descHtml = (showDesc && o.description)
@@ -3266,6 +3406,22 @@
     }
 
     document.addEventListener('keydown', (e) => {
+      const lightboxModal = document.getElementById('photoLightboxModal');
+      if (lightboxModal && !lightboxModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') {
+          closePhotoLightbox();
+          return;
+        }
+        if (e.key === 'ArrowLeft') {
+          stepPhotoLightbox(-1);
+          return;
+        }
+        if (e.key === 'ArrowRight') {
+          stepPhotoLightbox(1);
+          return;
+        }
+      }
+
       if (e.key === 'Escape') {
         ['orderDetailModal', 'photoReportModal', 'createModal', 'settingsModal', 'devSettingsModal'].forEach(id => {
           const el = document.getElementById(id);
