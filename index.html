@@ -7,52 +7,6 @@
 <meta name="color-scheme" content="light">
 <title>Мой заказ</title>
 
-<!-- модалка настроек подключения -->
-<div id="devSettingsModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closeModal('devSettingsModal')">
-  <div class="surface rounded-2xl max-w-lg w-full border flex flex-col max-h-[90dvh] overflow-hidden" onclick="event.stopPropagation()">
-    <div class="shrink-0 flex justify-between items-center border-b px-6 pt-5 pb-3" style="border-color: var(--border);">
-      <div>
-        <h3 class="font-bold text-lg">Параметры подключения</h3>
-        <p class="text-[11px] muted">Конфигурация Supabase</p>
-      </div>
-      <button type="button" onclick="closeModal('devSettingsModal')" class="w-8 h-8 rounded-lg border panel flex items-center justify-center text-xl cursor-pointer shrink-0">&times;</button>
-    </div>
-
-    <div id="settingsConnPane" class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-3" style="overscroll-behavior: contain;">
-      <div id="connStatus" class="text-xs muted flex items-center gap-1.5">
-        <span class="w-2 h-2 rounded-full bg-slate-400"></span> Подключение...
-      </div>
-      <div>
-        <label class="block text-xs font-medium muted mb-1">Project URL</label>
-        <input id="cfgUrl" type="url" class="w-full px-3 py-2 rounded-xl border input-field text-sm font-mono outline-none">
-      </div>
-      <div>
-        <label class="block text-xs font-medium muted mb-1">Anon / Publishable Key</label>
-        <input id="cfgKey" type="text" class="w-full px-3 py-2 rounded-xl border input-field text-sm font-mono outline-none">
-      </div>
-      <div class="flex flex-wrap justify-between gap-2 pt-2">
-        <button type="button" onclick="resetSettingsToDefault()"
-          class="px-3 py-2 text-xs rounded-xl border panel cursor-pointer">
-          Сбросить по умолчанию
-        </button>
-        <button type="button" onclick="saveSettings()"
-          class="px-4 py-2 text-sm rounded-xl border btn-accent font-medium cursor-pointer">
-          Сохранить
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- кастомное всплывающее уведомление -->
-<div id="customToastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[70] w-[calc(100%-2rem)] max-w-md pointer-events-none hidden">
-  <div id="customToastBox" class="pointer-events-auto surface border rounded-2xl px-4 py-3.5 shadow-xl flex items-start justify-between gap-3 transition-all duration-200 opacity-0 translate-y-2">
-    <p id="customToastText" class="text-xs sm:text-sm font-medium leading-relaxed break-any"></p>
-    <button type="button" onclick="hideAppNotice()" aria-label="Закрыть уведомление"
-      class="w-7 h-7 rounded-full border panel flex items-center justify-center text-base leading-none cursor-pointer shrink-0">&times;</button>
-  </div>
-</div>
-
 <script>
 window.tailwind = window.tailwind || {};
 window.tailwind.config = { darkMode: 'class' };
@@ -613,7 +567,6 @@ body.theme-dark .m3-card-anim:hover {
   scroll-snap-align: start;
 }
 
-/* Шапка с крупным заголовком в лайт и полной версиях */
 .brand-logo-wrap {
   display: flex;
   flex-direction: column;
@@ -659,14 +612,13 @@ body.theme-dark .m3-card-anim:hover {
 
   .brand-title-main {
     font-size: clamp(1.85rem, 3.4vw, 2.35rem);
-    line-height: 1;
+    line-height: 1.2;
   }
 
   .brand-title-lite {
     font-size: 1.05rem;
+    line-height: 1.2;
   }
-}
-  line-height: 1.2;
 }
 </style>
 </head>
@@ -827,6 +779,52 @@ body.theme-dark .m3-card-anim:hover {
     </div>
   </section>
 </main>
+
+<!-- модалка настроек подключения -->
+<div id="devSettingsModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closeModal('devSettingsModal')">
+  <div class="surface rounded-2xl max-w-lg w-full border flex flex-col max-h-[90dvh] overflow-hidden" onclick="event.stopPropagation()">
+    <div class="shrink-0 flex justify-between items-center border-b px-6 pt-5 pb-3" style="border-color: var(--border);">
+      <div>
+        <h3 class="font-bold text-lg">Параметры подключения</h3>
+        <p class="text-[11px] muted">Конфигурация Supabase</p>
+      </div>
+      <button type="button" onclick="closeModal('devSettingsModal')" class="w-8 h-8 rounded-lg border panel flex items-center justify-center text-xl cursor-pointer shrink-0">&times;</button>
+    </div>
+
+    <div id="settingsConnPane" class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-3" style="overscroll-behavior: contain;">
+      <div id="connStatus" class="text-xs muted flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-slate-400"></span> Подключение...
+      </div>
+      <div>
+        <label class="block text-xs font-medium muted mb-1">Project URL</label>
+        <input id="cfgUrl" type="url" class="w-full px-3 py-2 rounded-xl border input-field text-sm font-mono outline-none">
+      </div>
+      <div>
+        <label class="block text-xs font-medium muted mb-1">Anon / Publishable Key</label>
+        <input id="cfgKey" type="text" class="w-full px-3 py-2 rounded-xl border input-field text-sm font-mono outline-none">
+      </div>
+      <div class="flex flex-wrap justify-between gap-2 pt-2">
+        <button type="button" onclick="resetSettingsToDefault()"
+          class="px-3 py-2 text-xs rounded-xl border panel cursor-pointer">
+          Сбросить по умолчанию
+        </button>
+        <button type="button" onclick="saveSettings()"
+          class="px-4 py-2 text-sm rounded-xl border btn-accent font-medium cursor-pointer">
+          Сохранить
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- кастомное всплывающее уведомление -->
+<div id="customToastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[70] w-[calc(100%-2rem)] max-w-md pointer-events-none hidden">
+  <div id="customToastBox" class="pointer-events-auto surface border rounded-2xl px-4 py-3.5 shadow-xl flex items-start justify-between gap-3 transition-all duration-200 opacity-0 translate-y-2">
+    <p id="customToastText" class="text-xs sm:text-sm font-medium leading-relaxed break-any"></p>
+    <button type="button" onclick="hideAppNotice()" aria-label="Закрыть уведомление"
+      class="w-7 h-7 rounded-full border panel flex items-center justify-center text-base leading-none cursor-pointer shrink-0">&times;</button>
+  </div>
+</div>
 
 <div id="clientsFullScreen" class="fixed inset-0 z-50 hidden flex-col page-bg" style="overscroll-behavior: contain;">
   <div class="shrink-0 border-b page-bg">
@@ -1060,8 +1058,8 @@ body.theme-dark .m3-card-anim:hover {
   </div>
 </div>
 
-<div id="createModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4" style="overscroll-behavior: contain;">
-  <div class="surface rounded-2xl max-w-md w-full border flex flex-col max-h-[90dvh] overflow-hidden">
+<div id="createModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4" style="overscroll-behavior: contain;" onclick="if(event.target===this) closeModal('createModal')">
+  <div class="surface rounded-2xl max-w-md w-full border flex flex-col max-h-[90dvh] overflow-hidden" onclick="event.stopPropagation()">
     <div class="shrink-0 flex justify-between items-center border-b px-6 pt-5 pb-3" style="border-color: var(--border);">
       <h3 class="font-bold text-lg">Новый заказ</h3>
       <button type="button" onclick="closeModal('createModal')" class="w-8 h-8 rounded-full border panel flex items-center justify-center text-xl cursor-pointer shrink-0">&times;</button>
@@ -1126,8 +1124,8 @@ body.theme-dark .m3-card-anim:hover {
   </div>
 </div>
 
-<div id="settingsModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4" style="overscroll-behavior: contain;">
-  <div class="surface rounded-2xl max-w-2xl w-full border flex flex-col max-h-[90dvh] overflow-hidden">
+<div id="settingsModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4" style="overscroll-behavior: contain;" onclick="if(event.target===this) closeModal('settingsModal')">
+  <div class="surface rounded-2xl max-w-2xl w-full border flex flex-col max-h-[90dvh] overflow-hidden" onclick="event.stopPropagation()">
     <div class="shrink-0 flex justify-between items-center border-b px-6 pt-5 pb-3" style="border-color: var(--border);">
       <h3 class="font-bold text-lg">Настройки</h3>
       <button type="button" onclick="closeModal('settingsModal')" class="w-8 h-8 rounded-full border panel flex items-center justify-center text-xl cursor-pointer shrink-0">&times;</button>
@@ -1269,6 +1267,31 @@ function safeSetStorage(key,val) {
 }
 function safeRemoveStorage(key) {
   try { window.localStorage.removeItem(key); } catch (_e) { delete memoryStorage[key]; }
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function switchSettingsTab(tab) {
+  const isTeam = tab === 'team' && isEmployer();
+  const viewBtn = document.getElementById('sTabView');
+  const teamBtn = document.getElementById('sTabTeam');
+  const viewPane = document.getElementById('settingsViewPane');
+  const teamPane = document.getElementById('settingsTeamPane');
+  if (viewBtn) {
+    viewBtn.className = 'flex-1 py-1.5 px-2.5 rounded-full cursor-pointer text-center ' + (!isTeam ? 'font-semibold page-bg border' : 'font-medium muted');
+  }
+  if (teamBtn) {
+    teamBtn.className = 'flex-1 py-1.5 px-2.5 rounded-full cursor-pointer text-center ' + (isTeam ? 'font-semibold page-bg border' : 'font-medium muted') + (isEmployer() ? '' : ' hidden');
+  }
+  if (viewPane) viewPane.classList.toggle('hidden', isTeam);
+  if (teamPane) teamPane.classList.toggle('hidden', !isTeam);
 }
 
 let toastHideTimer = null;
@@ -1416,7 +1439,6 @@ function applyAppModeUI() {
   if (banner) {
     banner.innerHTML = '';
     banner.classList.add('hidden');
-  }
   }
 
   const addClientBlock = document.getElementById('addClientFormBlock');
@@ -1813,7 +1835,34 @@ function getConfig() {
 }
 
 function setStatus(text,color='bg-slate-400') {
-  document.getElementById('connStatus').innerHTML = `<span class="w-2 h-2 rounded-full ${color}"></span> ${text}`;
+  const el = document.getElementById('connStatus');
+  if (el) el.innerHTML = `<span class="w-2 h-2 rounded-full ${color}"></span> ${text}`;
+}
+
+function saveSettings() {
+  const url = (document.getElementById('cfgUrl')?.value || '').trim();
+  const key = (document.getElementById('cfgKey')?.value || '').trim();
+  if (!url || !key) {
+    showAppNotice('Укажите Project URL и Anon Key');
+    return;
+  }
+  safeSetStorage('sb_url', url);
+  safeSetStorage('sb_key', key);
+  closeModal('devSettingsModal');
+  initSupabase();
+  showAppNotice('Настройки подключения сохранены');
+}
+
+function resetSettingsToDefault() {
+  safeRemoveStorage('sb_url');
+  safeRemoveStorage('sb_key');
+  const urlInput = document.getElementById('cfgUrl');
+  const keyInput = document.getElementById('cfgKey');
+  if (urlInput) urlInput.value = DEFAULT_SUPABASE_URL;
+  if (keyInput) keyInput.value = DEFAULT_SUPABASE_KEY;
+  closeModal('devSettingsModal');
+  initSupabase();
+  showAppNotice('Сброшены настройки по умолчанию');
 }
 
 function setLayoutMode(mode) {
@@ -1837,12 +1886,19 @@ function toggleDisplayOption(key) {
 
 function initSupabase() {
   const{ url, key } = getConfig();
-  document.getElementById('cfgUrl').value = url;
-  document.getElementById('cfgKey').value = key;
+  const urlInput = document.getElementById('cfgUrl');
+  const keyInput = document.getElementById('cfgKey');
+  if (urlInput) urlInput.value = url;
+  if (keyInput) keyInput.value = key;
   ensureLiteCycleStarted();
   applyTheme();
 
   try {
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+      setStatus('SDK Supabase не загружен', 'bg-red-500');
+      renderAuthState();
+      return;
+    }
     sb = window.supabase.createClient(url,key,{
       auth:{
         persistSession: true,
@@ -1856,6 +1912,7 @@ function initSupabase() {
   } catch (e) {
     setStatus('Ошибка подключения','bg-red-500');
     console.error(e);
+    renderAuthState();
   }
 }
 
@@ -1894,6 +1951,11 @@ async function checkSession() {
     if (cached.profile) currentProfile = cached.profile;
     recordActivity();
     renderAuthState();
+  }
+
+  if (!sb?.auth) {
+    renderAuthState();
+    return;
   }
 
   const{ data, error } = await sb.auth.getSession();
@@ -1964,7 +2026,7 @@ window.addEventListener('pageshow', () => {
 });
 
 async function ensureCurrentProfile() {
-  if (!currentUser) return;
+  if (!currentUser || !sb) return;
   const{ data: existing, error } = await sb.from('profiles').select('*').eq('id',currentUser.id).maybeSingle();
   if (existing) {
     currentProfile = existing;
@@ -1973,7 +2035,7 @@ async function ensureCurrentProfile() {
       if (raw) {
         const parsed = JSON.parse(raw);
         parsed.profile = existing;
-        localStorage.setItem(SESSION_CACHE_KEY,JSON.stringify(parsed));
+        safeSetStorage(SESSION_CACHE_KEY,JSON.stringify(parsed));
       }
     } catch (_e) {}
     return;
@@ -3059,7 +3121,7 @@ async function signInWithGoogle() {
 
 async function logout() {
   allowNextReload();
-  await sb.auth.signOut();
+  if (sb?.auth) await sb.auth.signOut();
   clearCachedSession();
   currentUser = null;
   currentProfile = null;
@@ -3095,7 +3157,7 @@ function normalizeSplitPercent(val,fallback=70) {
 }
 
 async function loadInitialData(options={}) {
-  if (!currentProfile) return;
+  if (!currentProfile || !sb) return;
   const{ skipProfileCheck=false, silent=false } = options;
   if (isLoadingData) return;
   isLoadingData = true;
@@ -4227,18 +4289,28 @@ function renderOrders(loading=false) {
     }
   }
 
-  document.getElementById('statTotal').textContent = `${totalSum.toLocaleString()} ₽`;
-  document.getElementById('statFounder').textContent = `${founderSum.toLocaleString()} ₽`;
-  document.getElementById('statExecutors').textContent = `${execSum.toLocaleString()} ₽`;
-  document.getElementById('executorBreakdown').innerHTML = Object.entries(byExecutor)
-    .map(([k,v]) => `<div class="flex justify-between"><span>${escapeHtml(k)}</span><strong>${v.toLocaleString()} ₽</strong></div>`)
-    .join('') || '<div class="muted">Пока нет завершённых заказов</div>';
+  const statTotalEl = document.getElementById('statTotal');
+  const statFounderEl = document.getElementById('statFounder');
+  const statExecutorsEl = document.getElementById('statExecutors');
+  const execBreakdownEl = document.getElementById('executorBreakdown');
+  const statMyMonthEl = document.getElementById('statMyMonth');
+  const statMyTotalEl = document.getElementById('statMyTotal');
 
-  document.getElementById('statMyMonth').textContent = `${myMonthSum.toLocaleString()} ₽`;
-  document.getElementById('statMyTotal').textContent = `${myTotalSum.toLocaleString()} ₽`;
+  if (statTotalEl) statTotalEl.textContent = `${totalSum.toLocaleString()} ₽`;
+  if (statFounderEl) statFounderEl.textContent = `${founderSum.toLocaleString()} ₽`;
+  if (statExecutorsEl) statExecutorsEl.textContent = `${execSum.toLocaleString()} ₽`;
+  if (execBreakdownEl) {
+    execBreakdownEl.innerHTML = Object.entries(byExecutor)
+      .map(([k,v]) => `<div class="flex justify-between"><span>${escapeHtml(k)}</span><strong>${v.toLocaleString()} ₽</strong></div>`)
+      .join('') || '<div class="muted">Пока нет завершённых заказов</div>';
+  }
+  if (statMyMonthEl) statMyMonthEl.textContent = `${myMonthSum.toLocaleString()} ₽`;
+  if (statMyTotalEl) statMyTotalEl.textContent = `${myTotalSum.toLocaleString()} ₽`;
 
-  document.getElementById('activeCount').textContent = activeOrders.length;
-  document.getElementById('completedCount').textContent = completedOrders.length;
+  const activeCountEl = document.getElementById('activeCount');
+  const completedCountEl = document.getElementById('completedCount');
+  if (activeCountEl) activeCountEl.textContent = activeOrders.length;
+  if (completedCountEl) completedCountEl.textContent = completedOrders.length;
   applyAppModeUI();
 
   const list = currentTab === 'active' ? activeOrders : completedOrders;
@@ -4322,12 +4394,12 @@ function renderOrders(loading=false) {
           </button>`
           : `<div class="text-center text-xs muted panel ${isRow ? 'px-3 py-1.5' : 'py-1.5'} rounded-full border">Занят</div>`);
     } else if (o.status === 'paused') {
-      badge = `<span class="text-[11px] px-2 py-0.5 rounded-full badge-paused font-semibold">Приостановлено</span>`;
+      badge = `<span class="text-[11px] px-2 py-0.5 rounded-full badge-paused font-semibold">Пауза</span>`;
       actionBtn = allowResume
         ? `<button type="button" ${disAttr} onclick="event.stopPropagation(); resumePausedOrder('${o.id}')" class="${padCls} border btn-accent text-xs font-medium transition cursor-pointer inline-flex items-center justify-center gap-1.5">
           ${spinHtml}<span>${isBusy ? 'Ждите...' : 'Возобновить'}</span>
         </button>`
-        : `<div class="text-center text-xs muted panel ${isRow ? 'px-2.5 py-1' : 'py-1.5'} rounded-full border">На паузе</div>`;
+        : `<div class="text-center text-xs muted panel ${isRow ? 'px-3 py-1.5' : 'py-1.5'} rounded-full border">На паузе</div>`;
     } else if (o.status === 'cancelled') {
       badge = `<span class="text-[11px] px-2 py-0.5 rounded-full badge-cancelled font-semibold">Отменён</span>`;
       actionBtn = employerRole
@@ -4340,204 +4412,96 @@ function renderOrders(loading=false) {
         : '';
     }
 
-    const photoCountBadge = (o.status === 'completed' && photos.length)
-      ? `<span class="text-[11px] px-2 py-0.5 rounded-full panel border font-medium">Фото: ${photos.length}</span>`
-      : '';
-
-    const clientMetaHtml = clientName
-      ? `<div class="text-[11px] muted truncate">Заказчик: <strong class="font-semibold" style="color: var(--text);">${escapeHtml(clientName)}</strong></div>`
-      : '';
-
-    const pauseReasonHtml = (o.status === 'paused' && pauseReason)
-      ? `<div class="text-[11px] panel rounded-xl px-2.5 py-1.5 border break-any" style="border-color: var(--accent);">Пауза: <strong>${escapeHtml(pauseReason)}</strong></div>`
-      : '';
-
-    const descHtml = (showDesc && o.description)
-      ? `<p class="text-[11px] muted line-clamp-2 leading-relaxed">${escapeHtml(o.description)}</p>`
-      : '';
-
     const splitHtml = showSplit
       ? (labels.combined
-        ? `<div class="text-[11px] panel rounded-xl px-2.5 py-1.5 border flex items-center justify-center gap-2">
-          <strong class="text-exec whitespace-nowrap">${amt.toLocaleString()} ₽</strong>
+        ? `<div class="text-xs stat-founder border rounded-xl px-2.5 py-1.5 flex justify-between">
+          <span>${labels.bothLabel}</span>
+          <strong>${amt.toLocaleString()} ₽</strong>
         </div>`
         : (employerRole
-          ? `<div class="text-[11px] panel rounded-xl px-2.5 py-1.5 border flex items-center justify-between gap-2">
-            <strong class="text-exec whitespace-nowrap">${eShare.toLocaleString()} ₽</strong>
-            <strong class="text-founder whitespace-nowrap">${fShare.toLocaleString()} ₽</strong>
+          ? `<div class="grid grid-cols-2 gap-1.5 text-xs">
+            <div class="stat-exec border rounded-xl px-2 py-1">
+              <div class="text-[10px] opacity-80">Исполнитель</div>
+              <div class="font-bold">${eShare.toLocaleString()} ₽</div>
+            </div>
+            <div class="stat-founder border rounded-xl px-2 py-1">
+              <div class="text-[10px] opacity-80">Работодатель</div>
+              <div class="font-bold">${fShare.toLocaleString()} ₽</div>
+            </div>
           </div>`
-          : `<div class="text-[11px] panel rounded-xl px-2.5 py-1.5 border flex items-center justify-center gap-2">
-            <strong class="text-exec whitespace-nowrap">${eShare.toLocaleString()} ₽</strong>
+          : `<div class="stat-exec border rounded-xl px-2.5 py-1 text-xs flex justify-between">
+            <span>Ваша доля</span>
+            <strong>${eShare.toLocaleString()} ₽</strong>
           </div>`))
       : '';
 
-    const priceLabel = employerRole ? `${amt.toLocaleString()} ₽` : `${eShare.toLocaleString()} ₽`;
+    const descHtml = showDesc && o.description
+      ? `<p class="text-xs muted line-clamp-2 break-any">${escapeHtml(o.description)}</p>`
+      : '';
+
+    const pauseHtml = (o.status === 'paused' && pauseReason)
+      ? `<div class="text-[11px] muted px-2.5 py-1 rounded-xl panel border truncate">Пауза: ${escapeHtml(pauseReason)}</div>`
+      : '';
+
+    const compactPhotosHtml = (o.status === 'completed' && photos.length && !isRow)
+      ? renderPhotoCarousel(photos,`card_carousel_${o.id}`,true)
+      : '';
+
+    const priceDisplay = employerRole ? amt.toLocaleString() : eShare.toLocaleString();
 
     if (isRow) {
       return `
-        <div data-order-card-id="${o.id}" onclick="openOrderDetail('${o.id}',this)" class="m3-card-anim ${enterCls} surface rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3 cursor-pointer ${cardExtra}">
-          <div class="flex flex-wrap items-center gap-2.5 min-w-0 flex-1">
-            <h3 class="font-semibold text-sm truncate">${escapeHtml(o.title)}</h3>
-            ${badge}
-            ${photoCountBadge}
-            ${clientName ? `<span class="text-xs muted truncate">Заказчик: <strong>${escapeHtml(clientName)}</strong></span>` : ''}
-            ${o.status === 'paused' && pauseReason ? `<span class="text-xs font-medium truncate">(${escapeHtml(pauseReason)})</span>` : ''}
-            ${showDesc && o.description ? `<span class="text-xs muted truncate hidden md:inline">${escapeHtml(o.description)}</span>` : ''}
+        <div data-order-card-id="${escapeHtml(String(o.id))}" onclick="openOrderDetail('${o.id}',this)"
+          class="m3-card-anim ${enterCls} surface border rounded-2xl px-4 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 cursor-pointer ${cardExtra}">
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              ${badge}
+              <span class="font-bold text-sm truncate">${escapeHtml(o.title)}</span>
+              ${clientName ? `<span class="text-xs muted">· ${escapeHtml(clientName)}</span>` : ''}
+            </div>
+            ${descHtml}
+            ${pauseHtml}
           </div>
-          <div class="flex flex-wrap items-center gap-2.5">
-            ${splitHtml}
-            <span class="font-bold text-sm whitespace-nowrap ${employerRole ? '' : 'text-exec'}">${priceLabel}</span>
-            ${actionBtn}
+          <div class="flex items-center gap-3 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
+            <div class="text-right">
+              <div class="text-sm font-bold ${employerRole ? '' : 'text-exec'}">${priceDisplay} ₽</div>
+              ${showSplit && employerRole && !labels.combined ? `<div class="text-[11px] muted">Исп. ${eShare.toLocaleString()} ₽ · Раб. ${fShare.toLocaleString()} ₽</div>` : ''}
+            </div>
+            <div onclick="event.stopPropagation()">${actionBtn}</div>
           </div>
         </div>
       `;
     }
 
     return `
-      <div data-order-card-id="${o.id}" onclick="openOrderDetail('${o.id}',this)" class="m3-card-anim ${enterCls} surface rounded-2xl border p-3.5 gap-2.5 flex flex-col justify-between cursor-pointer ${cardExtra}">
+      <div data-order-card-id="${escapeHtml(String(o.id))}" onclick="openOrderDetail('${o.id}',this)"
+        class="m3-card-anim ${enterCls} surface border rounded-2xl p-4 flex flex-col justify-between gap-3 cursor-pointer ${cardExtra}">
         <div class="space-y-2 min-w-0">
-          <div class="flex items-start justify-between gap-1.5">
-            <h3 class="font-semibold text-sm leading-snug line-clamp-2">${escapeHtml(o.title)}</h3>
-            <span class="font-bold text-sm whitespace-nowrap ${employerRole ? '' : 'text-exec'}">${priceLabel}</span>
+          <div class="flex items-start justify-between gap-2">
+            ${badge}
+            <span class="text-base font-bold shrink-0 ${employerRole ? '' : 'text-exec'}">${priceDisplay} ₽</span>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5">${badge}${photoCountBadge}</div>
-          ${clientMetaHtml}
-          ${pauseReasonHtml}
+          <h3 class="font-bold text-sm leading-snug break-any">${escapeHtml(o.title)}</h3>
+          ${clientName ? `<div class="text-xs muted truncate">Заказчик: <strong>${escapeHtml(clientName)}</strong></div>` : ''}
           ${descHtml}
-          ${splitHtml}
+          ${pauseHtml}
+          ${compactPhotosHtml}
         </div>
-        <div>${actionBtn}</div>
+        <div class="space-y-2 pt-1">
+          ${splitHtml}
+          <div onclick="event.stopPropagation()">${actionBtn}</div>
+        </div>
       </div>
     `;
   }).join('');
 }
 
-function switchSettingsTab(tab) {
-  if (tab === 'sql' || tab === 'conn') tab = 'view';
-  const panes = { view: 'settingsViewPane', team: 'settingsTeamPane' };
-  const tabs = { view: 'sTabView', team: 'sTabTeam' };
-  for (const[k,id] of Object.entries(panes)) {
-    const paneEl = document.getElementById(id);
-    if (paneEl) paneEl.classList.toggle('hidden',k !== tab);
-  }
-  for (const[k,id] of Object.entries(tabs)) {
-    const el = document.getElementById(id);
-    if (el && !el.classList.contains('hidden')) {
-      el.className = 'flex-1 py-1.5 px-2.5 rounded-full cursor-pointer text-center ' + (k === tab ? 'font-semibold page-bg border' : 'font-medium muted');
-    }
-  }
-}
-
-function saveSettings() {
-  const url = document.getElementById('cfgUrl').value.trim();
-  const key = document.getElementById('cfgKey').value.trim();
-  if (url && key) {
-    safeSetStorage('sb_url',url);
-    safeSetStorage('sb_key',key);
-    closeModal('devSettingsModal');
-    initSupabase();
-  }
-}
-
-function resetSettingsToDefault() {
-  safeRemoveStorage('sb_url');
-  safeRemoveStorage('sb_key');
-  document.getElementById('cfgUrl').value = DEFAULT_SUPABASE_URL;
-  document.getElementById('cfgKey').value = DEFAULT_SUPABASE_KEY;
+window.addEventListener('DOMContentLoaded', () => {
   initSupabase();
-}
-
-document.addEventListener('keydown',(e) => {
-  const lightboxModal = document.getElementById('photoLightboxModal');
-  if (lightboxModal && !lightboxModal.classList.contains('hidden')) {
-    if (e.key === 'Escape') { closePhotoLightbox(); return; }
-    if (e.key === 'ArrowLeft') { stepPhotoLightbox(-1); return; }
-    if (e.key === 'ArrowRight') { stepPhotoLightbox(1); return; }
-  }
-
-  if (e.key === 'Escape') {
-    hideAppNotice();
-    ['orderDetailModal','photoReportModal','pauseReasonModal','createModal','settingsModal','devSettingsModal','clientsFullScreen','financeFullScreen'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el && !el.classList.contains('hidden')) {
-        if (id === 'photoReportModal') closePhotoReportModal();
-        else if (id === 'pauseReasonModal') closePauseReasonModal();
-        else if (id === 'clientsFullScreen') closeClientsFullScreen();
-        else if (id === 'financeFullScreen') closeFinanceFullScreen();
-        else closeModal(id);
-      }
-    });
+  if (!currentUser) {
+    renderAuthState();
   }
 });
-
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g,m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-}
-
-window.addEventListener('error',function(ev) {
-  const b = document.getElementById('mobileDiagBanner');
-  const t = document.getElementById('mobileDiagText');
-  if (b && t) {
-    b.classList.remove('hidden');
-    t.textContent = 'Ошибка страницы на устройстве: ' + (ev.message || 'проверьте доступ к интернету и откройте файл в браузере (Chrome/Safari)');
-  }
-});
-window.addEventListener('DOMContentLoaded',function() {
-  if (!window.supabase) {
-    const b = document.getElementById('mobileDiagBanner');
-    const t = document.getElementById('mobileDiagText');
-    if (b && t) {
-      b.classList.remove('hidden');
-      t.textContent = 'Не загрузилась библиотека Supabase (проверьте интернет или откройте страницу не во встроенном предпросмотре, а в браузере).';
-    }
-  }
-});
-
-function openDevSettingsModal() {
-  clearModalTimer('devSettingsModal');
-  const dm = document.getElementById('devSettingsModal');
-  if (!dm) return;
-  const wasHidden = dm.classList.contains('hidden');
-  dm.classList.remove('hidden');
-  dm.classList.add('flex');
-  if (wasHidden) pushModalHistory('devSettingsModal');
-  syncPullToRefreshLock();
-  requestAnimationFrame(() => dm.classList.add('m3-modal-open'));
-}
-
-(function initDevGesture() {
-  const titleEl = document.getElementById('appHeaderTitle');
-  if (!titleEl) return;
-  let tapCount=0, tapResetTimer=null, holdTimer=null;
-
-  function resetGesture() {
-    tapCount = 0;
-    if (tapResetTimer) { clearTimeout(tapResetTimer); tapResetTimer = null; }
-    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
-  }
-
-  titleEl.addEventListener('pointerdown',() => {
-    if (tapResetTimer) { clearTimeout(tapResetTimer); tapResetTimer = null; }
-    if (tapCount === 5) {
-      if (holdTimer) clearTimeout(holdTimer);
-      holdTimer = setTimeout(() => { resetGesture(); openDevSettingsModal(); },5000);
-    }
-  });
-
-  function handlePointerEnd() {
-    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; resetGesture(); return; }
-    tapCount += 1;
-    if (tapCount > 5) { resetGesture(); return; }
-    tapResetTimer = setTimeout(() => { resetGesture(); },2000);
-  }
-
-  titleEl.addEventListener('pointerup',handlePointerEnd);
-  titleEl.addEventListener('pointercancel',() => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } });
-  titleEl.addEventListener('pointerleave',() => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } });
-})();
-
-applyTheme();
-initSupabase();
 </script>
 </body>
 </html>
