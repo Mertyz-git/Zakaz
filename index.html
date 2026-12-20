@@ -2754,6 +2754,12 @@
       if (bar) bar.classList.toggle('hidden', !active);
     }
 
+    function normalizeSplitPercent(val, fallback = 70) {
+      const num = Number(val);
+      if (!Number.isFinite(num)) return fallback;
+      return Math.max(0, Math.min(100, num));
+    }
+
     async function loadInitialData(options = {}) {
       if (!currentProfile) return;
       const { skipProfileCheck = false, silent = false } = options;
@@ -2787,11 +2793,19 @@
         }
 
         if (isEmployer()) {
-          executorPercent = typeof currentProfile.executor_percent === 'number' ? currentProfile.executor_percent : 70;
-        } else if (!employerProfile || employerProfile.id !== workspaceId) {
-          const { data: emp } = await sb.from('profiles').select('id, display_name, email, executor_percent').eq('id', workspaceId).maybeSingle();
-          employerProfile = emp;
-          executorPercent = emp && typeof emp.executor_percent === 'number' ? emp.executor_percent : 70;
+          executorPercent = normalizeSplitPercent(currentProfile.executor_percent, 70);
+        } else {
+          const { data: emp } = await sb
+            .from('profiles')
+            .select('id, display_name, email, executor_percent')
+            .eq('id', workspaceId)
+            .maybeSingle();
+          if (emp) {
+            employerProfile = emp;
+            executorPercent = normalizeSplitPercent(emp.executor_percent, executorPercent);
+          } else if (employerProfile && String(employerProfile.id) === String(workspaceId)) {
+            executorPercent = normalizeSplitPercent(employerProfile.executor_percent, executorPercent);
+          }
         }
 
         const queries = [
@@ -2831,13 +2845,34 @@
       }
     }
 
-    function subscribeRealtime() {
-      sb.channel('public:orders_tree')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => loadInitialData())
-        .subscribe();
+    let realtimeChannel = null;
 
-      sb.channel('public:profiles_tree')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => loadInitialData())
+    function subscribeRealtime() {
+      if (realtimeChannel && sb) {
+        try {
+          sb.removeChannel(realtimeChannel);
+        } catch (_e) {}
+        realtimeChannel = null;
+      }
+      if (!sb) return;
+
+      realtimeChannel = sb.channel('public:orders_tree_' + (currentUser?.id || 'anon'))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => loadInitialData({ silent: true }))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, (payload) => {
+          const row = payload?.new || payload?.old;
+          const workspaceId = getWorkspaceEmployerId();
+          if (row && workspaceId && String(row.id) === String(workspaceId) && typeof row.executor_percent === 'number') {
+            executorPercent = normalizeSplitPercent(row.executor_percent, executorPercent);
+            employerProfile = { ...(employerProfile || {}), ...row };
+            updateSplitUI();
+            renderOrders(false);
+            if (selectedOrderId) {
+              const found = orders.find(x => String(x.id) === String(selectedOrderId));
+              if (found) renderOrderDetail(found);
+            }
+          }
+          loadInitialData({ silent: true });
+        })
         .subscribe();
     }
 
@@ -2954,22 +2989,37 @@
 
     function previewSplit(val) {
       if (!isEmployer()) return;
-      executorPercent = Number(val);
+      executorPercent = normalizeSplitPercent(val, executorPercent);
       updateSplitUI();
       updateCreatePreview();
+      renderOrders(false);
+      if (selectedOrderId) {
+        const found = orders.find(x => String(x.id) === String(selectedOrderId));
+        if (found) renderOrderDetail(found);
+      }
     }
 
     async function saveSplitPercent(val) {
       if (!isEmployer()) return;
-      executorPercent = Number(val);
+      executorPercent = normalizeSplitPercent(val, executorPercent);
+      if (currentProfile) currentProfile.executor_percent = executorPercent;
       updateSplitUI();
-      await sb.from('profiles').update({ executor_percent: executorPercent }).eq('id', currentProfile.id);
+      updateCreatePreview();
+      renderOrders(false);
+      if (selectedOrderId) {
+        const found = orders.find(x => String(x.id) === String(selectedOrderId));
+        if (found) renderOrderDetail(found);
+      }
+      const { error } = await sb.from('profiles').update({ executor_percent: executorPercent }).eq('id', currentProfile.id);
+      if (error) {
+        console.error('Failed to update executor_percent:', error);
+      }
     }
 
     function updateSplitUI() {
       const slider = document.getElementById('splitSlider');
       const label = document.getElementById('splitLabel');
-      const pct = Math.max(0, Math.min(100, Number(executorPercent) || 0));
+      const pct = normalizeSplitPercent(executorPercent, 70);
       if (slider) {
         slider.value = pct;
         slider.style.setProperty('--m3-progress', `${pct}%`);
@@ -3532,7 +3582,7 @@
              </div>
            </div>`
         : `<div class="panel border rounded-2xl p-4 text-xs">
-             <div class="muted mb-0.5">Вы получите</div>
+             <div class="muted mb-0.5">Вы получите (${executorPercent}%)</div>
              <div class="text-base font-bold text-exec">${eShare.toLocaleString()} ₽</div>
            </div>`;
 
@@ -3737,7 +3787,7 @@
                    <span>Раб.: <strong class="text-founder">${fShare.toLocaleString()} ₽</strong></span>
                  </div>`
               : `<div class="text-[11px] panel rounded-lg px-2.5 py-1.5 border flex justify-between gap-1">
-                   <span class="muted">Ваш доход:</span>
+                   <span class="muted">Ваш доход (${executorPercent}%):</span>
                    <strong class="text-exec">${eShare.toLocaleString()} ₽</strong>
                  </div>`)
           : '';
