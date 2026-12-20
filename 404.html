@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<script>
+const seg = (window.location.pathname || '/').split('/').filter(Boolean).pop() || '';
+const target = seg ? ('./index.html#' + encodeURIComponent(seg)) : './index.html';
+window.location.replace(target);
+</script>
+</head>
+<body></body>
+</html>
